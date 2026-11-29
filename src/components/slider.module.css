@@ -1,0 +1,231 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.root[data-disabled] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: "Space Grotesk Variable", "Nirmala UI", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash {
+  color: var(--muted);
+  margin: 0 2px;
+}
+
+.body {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.start {
+  grid-column: 1;
+}
+
+.end {
+  grid-column: 3;
+}
+
+.control {
+  grid-column: 2;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 30px;
+  cursor: pointer;
+}
+
+.track {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line, var(--border));
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+  background: var(--primary);
+  pointer-events: none;
+}
+
+.tick {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 4px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: color-mix(in srgb, var(--foreground) 25%, transparent);
+  pointer-events: none;
+}
+
+.fill .tick {
+  background: color-mix(in srgb, var(--neo-ink, #252b37) 35%, transparent);
+}
+
+.thumbs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.thumbLayer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.thumb {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  margin-right: -10px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: 2px 2px 0 var(--border);
+  cursor: grab;
+  pointer-events: auto;
+  outline: none;
+}
+
+.thumb[data-active] {
+  cursor: grabbing;
+  background: var(--primary);
+}
+
+.thumb:focus-visible:not([data-quiet]) {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.bubbleAnchor {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  transform: translateX(50%);
+  pointer-events: none;
+}
+
+.bubble {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--neo-ink, #252b37);
+  color: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 2px 2px 0 var(--border);
+  font-family: "Space Grotesk Variable", "Nirmala UI", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.marks {
+  grid-column: 2;
+  position: relative;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.markLabel {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.markLabel[data-edge="start"] {
+  transform: translateX(0);
+}
+
+.markLabel[data-edge="end"] {
+  transform: translateX(-100%);
+}
+
+.markLabel[data-on] {
+  color: var(--foreground);
+  font-weight: 700;
+}
+
+.markLabel:hover {
+  color: var(--primary-text);
+}
+
+.number {
+  display: inline-flex;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.column {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.symbol {
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.2;
+}
+
+.sizer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.glyph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

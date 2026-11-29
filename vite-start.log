@@ -1,0 +1,151 @@
+
+  VITE v7.3.7  ready in 688 ms
+
+  ➜  Local:   http://127.0.0.1:5173/
+  ➜  press h + enter to show help
+7:38:15 AM [vite] (client) hmr update /src/App.tsx, /src/lib/store.tsx, /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/components/forms.tsx, /src/styles.css
+7:38:15 AM [vite] (client) hmr update /src/styles.css, /src/components/forms.tsx
+7:38:15 AM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+7:38:15 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+7:38:15 AM [vite] (client) hmr update /src/lib/store.tsx, /src/styles.css
+7:38:15 AM [vite] (client) hmr update /src/pages/FundPages.tsx, /src/styles.css
+7:38:16 AM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+7:38:16 AM [vite] (client) page reload src/lib/store.tsx
+7:39:22 AM [vite] (client) hmr update /src/styles.css
+7:39:22 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+7:39:22 AM [vite] (client) hmr update /src/styles.css
+7:41:46 AM [vite] (client) hmr update /src/styles.css
+7:41:46 AM [vite] (client) hmr update /src/styles.css
+7:50:38 AM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+7:50:38 AM [vite] (client) hmr update /src/pages/FundPages.tsx, /src/styles.css
+7:50:38 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+7:50:38 AM [vite] (client) hmr update /src/styles.css, /src/components/forms.tsx
+7:50:38 AM [vite] (client) hmr update /src/styles.css
+7:51:09 AM [vite] (client) hmr update /src/styles.css
+7:51:09 AM [vite] (client) hmr update /src/styles.css
+7:53:13 AM [vite] (client) hmr update /src/styles.css
+7:54:18 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+7:54:18 AM [vite] (client) hmr update /src/lib/store.tsx, /src/styles.css
+7:54:18 AM [vite] (client) hmr update /src/styles.css
+7:54:18 AM [vite] (client) hmr update /src/styles.css
+7:54:46 AM [vite] (client) hmr update /src/styles.css
+7:54:46 AM [vite] (client) hmr update /src/styles.css
+7:55:35 AM [vite] (client) hmr update /src/styles.css
+7:55:49 AM [vite] (client) hmr update /src/styles.css
+7:56:09 AM [vite] (client) hmr update /src/styles.css
+7:57:12 AM [vite] (client) hmr update /src/styles.css
+7:59:37 AM [vite] (client) page reload src/main.tsx
+7:59:37 AM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+7:59:37 AM [vite] (client) hmr update /src/components/ui.tsx, /src/styles.css
+7:59:50 AM [vite] (client) ✨ new dependencies optimized: ascii-reveal
+7:59:50 AM [vite] (client) ✨ optimized dependencies changed. reloading
+8:01:13 AM [vite] (client) hmr update /src/styles.css
+8:03:16 AM [vite] (client) hmr update /src/styles.css
+8:07:04 AM [vite] (client) hmr update /src/styles.css
+8:09:57 AM [vite] (client) page reload src/main.tsx
+8:09:57 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+8:09:57 AM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+8:09:57 AM [vite] (client) hmr update /src/pages/Preferences.tsx, /src/styles.css
+8:09:57 AM [vite] (client) hmr update /src/styles.css, /src/neobrutal.css
+8:09:57 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+8:10:56 AM [vite] (client) hmr update /src/styles.css, /src/neobrutal.css
+8:11:47 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+8:12:08 AM [vite] (client) hmr update /src/styles.css
+8:12:51 AM [vite] (client) hmr update /src/styles.css
+8:13:22 AM [vite] (client) hmr update /src/styles.css
+8:27:59 AM [vite] (client) hmr update /src/App.tsx, /src/lib/store.tsx, /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/components/forms.tsx, /src/components/FamilyContributions.tsx, /src/styles.css
+8:28:00 AM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:28:00 AM [vite] (client) page reload src/lib/store.tsx
+8:29:21 AM [vite] (client) hmr update /src/styles.css
+8:29:25 AM [vite] (client) hmr update /src/styles.css
+8:29:28 AM [vite] (client) hmr update /src/styles.css
+8:30:19 AM [vite] (client) hmr update /src/lib/store.tsx, /src/styles.css
+8:30:20 AM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:30:20 AM [vite] (client) page reload src/lib/store.tsx
+8:30:22 AM [vite] (client) hmr update /src/lib/store.tsx, /src/styles.css
+8:30:22 AM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:30:22 AM [vite] (client) page reload src/lib/store.tsx
+8:31:37 AM [vite] (client) hmr update /src/styles.css, /src/components/forms.tsx
+8:31:38 AM [vite] (client) hmr invalidate /src/components/forms.tsx Could not Fast Refresh (new export)
+8:31:38 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/components/FamilyContributions.tsx
+8:32:25 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+8:33:01 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+8:33:29 AM [vite] (client) hmr update /src/styles.css
+8:34:00 AM [vite] (client) hmr update /src/styles.css
+8:34:24 AM [vite] (client) hmr update /src/styles.css
+8:34:27 AM [vite] (client) hmr update /src/styles.css
+8:34:29 AM [vite] (client) hmr update /src/styles.css
+8:34:33 AM [vite] (client) hmr update /src/styles.css
+8:34:36 AM [vite] (client) hmr update /src/styles.css
+8:35:08 AM [vite] (client) hmr update /src/styles.css
+8:35:09 AM [vite] (client) hmr update /src/styles.css
+8:46:26 AM [vite] (client) hmr update /src/styles.css, /src/components/PageReveal.tsx
+8:46:26 AM [vite] (client) hmr invalidate /src/components/PageReveal.tsx Could not Fast Refresh (new export)
+8:46:26 AM [vite] (client) hmr update /src/App.tsx
+8:46:49 AM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+8:46:51 AM [vite] (client) hmr update /src/App.tsx, /src/styles.css
+8:47:45 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+8:48:18 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+8:48:21 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+8:48:56 AM [vite] (client) hmr update /src/components/ui.tsx, /src/styles.css
+8:48:56 AM [vite] (client) hmr invalidate /src/components/ui.tsx Could not Fast Refresh ("cn" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:48:56 AM [vite] (client) hmr update /src/App.tsx, /src/pages/Auth.tsx, /src/pages/Account.tsx, /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/pages/Tools.tsx, /src/components/PrayerPreferences.tsx, /src/components/forms.tsx, /src/components/FamilyContributions.tsx
+8:48:59 AM [vite] (client) hmr update /src/pages/FundPages.tsx, /src/styles.css
+8:49:01 AM [vite] (client) hmr update /src/pages/FundPages.tsx, /src/styles.css
+8:49:07 AM [vite] (client) hmr update /src/pages/Tools.tsx, /src/styles.css
+8:49:49 AM [vite] (client) hmr update /src/pages/Tools.tsx, /src/styles.css
+8:49:51 AM [vite] (client) hmr update /src/styles.css
+8:49:54 AM [vite] (client) hmr update /src/styles.css
+8:50:15 AM [vite] (client) hmr update /src/styles.css
+8:53:03 AM [vite] (client) hmr update /src/styles.css, /src/components/PageReveal.tsx
+8:53:04 AM [vite] (client) hmr invalidate /src/components/PageReveal.tsx Could not Fast Refresh (new export)
+8:53:04 AM [vite] (client) hmr update /src/App.tsx, /src/pages/Dashboard.tsx, /src/components/FamilyContributions.tsx
+8:53:06 AM [vite] (client) hmr update /src/styles.css, /src/components/AsciiBackdrop.tsx
+8:53:09 AM [vite] (client) hmr update /src/pages/Tools.tsx, /src/styles.css
+8:53:12 AM [vite] (client) hmr update /src/pages/Tools.tsx, /src/styles.css
+8:53:15 AM [vite] (client) hmr update /src/pages/FundPages.tsx, /src/styles.css
+8:53:18 AM [vite] (client) hmr update /src/pages/FundPages.tsx, /src/styles.css
+8:53:20 AM [vite] (client) hmr update /src/components/ui.tsx, /src/styles.css
+8:53:20 AM [vite] (client) hmr invalidate /src/components/ui.tsx Could not Fast Refresh ("cn" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:53:20 AM [vite] (client) hmr update /src/App.tsx, /src/pages/Auth.tsx, /src/pages/Account.tsx, /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/pages/Tools.tsx, /src/components/PrayerPreferences.tsx, /src/components/forms.tsx, /src/components/FamilyContributions.tsx
+8:53:34 AM [vite] (client) hmr update /src/components/ui.tsx, /src/styles.css
+8:53:34 AM [vite] (client) hmr invalidate /src/components/ui.tsx Could not Fast Refresh ("cn" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+8:53:34 AM [vite] (client) hmr update /src/App.tsx, /src/pages/Auth.tsx, /src/pages/Account.tsx, /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/pages/Tools.tsx, /src/components/PrayerPreferences.tsx, /src/components/forms.tsx, /src/components/FamilyContributions.tsx
+9:06:38 AM [vite] (client) hmr update /src/App.tsx, /src/lib/store.tsx, /src/pages/Dashboard.tsx, /src/pages/Groups.tsx, /src/pages/FundPages.tsx, /src/components/forms.tsx, /src/components/FamilyContributions.tsx, /src/styles.css
+9:06:38 AM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+9:06:38 AM [vite] (client) page reload src/lib/store.tsx
+9:08:28 AM [vite] (client) hmr update /src/components/FamilyContributions.tsx, /src/styles.css
+9:09:54 AM [vite] (client) hmr update /src/styles.css, /src/components/forms.tsx
+9:10:48 AM [vite] (client) hmr update /src/styles.css, /src/components/forms.tsx
+9:11:42 AM [vite] (client) hmr update /src/pages/Dashboard.tsx, /src/styles.css
+9:12:26 AM [vite] (client) hmr update /src/styles.css
+9:13:44 AM [vite] (client) hmr update /src/styles.css
+9:13:48 AM [vite] (client) hmr update /src/styles.css
+3:04:15 PM [vite] (client) hmr update /src/pages/Auth.tsx, /src/styles.css
+3:04:55 PM [vite] (client) hmr update /src/styles.css, /src/neobrutal.css
+3:06:03 PM [vite] (client) hmr update /src/pages/Auth.tsx, /src/styles.css
+3:11:29 PM [vite] (client) hmr update /src/pages/Auth.tsx, /src/styles.css
+3:11:32 PM [vite] (client) hmr update /src/styles.css, /src/neobrutal.css
+3:12:19 PM [vite] (client) hmr update /src/styles.css, /src/neobrutal.css
+3:12:20 PM [vite] (client) hmr update /src/styles.css, /src/neobrutal.css
+3:12:20 PM [vite] (client) hmr update /src/pages/Auth.tsx, /src/styles.css
+3:16:15 PM [vite] (client) hmr update /src/lib/store.tsx, /src/pages/Auth.tsx, /src/pages/Account.tsx, /src/styles.css
+3:16:15 PM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+3:16:15 PM [vite] (client) page reload src/lib/store.tsx
+3:16:17 PM [vite] vite.config.ts changed, restarting server...
+3:16:17 PM [vite] server restarted.
+3:16:55 PM [vite] vite.config.ts changed, restarting server...
+3:16:55 PM [vite] server restarted.
+3:19:25 PM [vite] (client) hmr update /src/lib/store.tsx, /src/pages/Account.tsx, /src/pages/Auth.tsx, /src/styles.css
+3:19:25 PM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+3:19:25 PM [vite] (client) page reload src/lib/store.tsx
+3:20:23 PM [vite] (client) hmr update /src/lib/store.tsx, /src/pages/Account.tsx, /src/pages/Auth.tsx, /src/styles.css
+3:20:24 PM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+3:20:24 PM [vite] (client) page reload src/lib/store.tsx
+3:21:55 PM [vite] (client) hmr update /src/lib/store.tsx, /src/pages/Account.tsx, /src/pages/Auth.tsx, /src/styles.css
+3:21:55 PM [vite] (client) hmr invalidate /src/lib/store.tsx Could not Fast Refresh ("useStore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+3:21:55 PM [vite] (client) page reload src/lib/store.tsx
+3:22:28 PM [vite] vite.config.ts changed, restarting server...
+3:22:28 PM [vite] server restarted.
+3:28:29 PM [vite] vite.config.ts changed, restarting server...
+3:28:29 PM [vite] server restarted.
