@@ -383,3 +383,34 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
 .dark .group-switcher-menu { box-shadow: 6px 6px 0 #090e16; }
 .dark .group-switcher-trigger[data-state=open] { box-shadow: 3px 3px 0 #090e16; }
 @keyframes group-switcher-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Invite codes: member join card and admin code panel. */
+.join-code-panel { padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px 28px; flex-wrap: wrap; margin-bottom: 24px; border: 2px solid var(--border); background: var(--primary-soft); box-shadow: var(--shadow); }
+.join-code-copy { flex: 1 1 280px; }
+.join-code-copy h2 { display: flex; align-items: center; gap: 10px; margin: 0; }
+.join-code-copy p { margin: 8px 0 0; font-size: 14px; }
+.join-code-form { display: flex; gap: 10px; flex: 1 1 360px; max-width: 520px; }
+.join-code-panel > .error-message, .join-code-panel > [role="alert"] { flex-basis: 100%; }
+.invite-code-input { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border: 2px solid var(--border); border-radius: 0; font-family: "Space Grotesk Variable", ui-monospace, monospace; font-size: 18px; font-weight: 650; letter-spacing: 2px; text-transform: uppercase; }
+.invite-code-input::placeholder { color: var(--muted); opacity: .55; letter-spacing: 2px; }
+.fresh-code { margin-top: 16px; padding: 16px; border: 2px solid var(--border); background: var(--primary-soft); box-shadow: var(--shadow); }
+.fresh-code small { display: block; color: var(--muted); font-size: 12px; }
+.fresh-code-value { display: block; margin: 6px 0 14px; font-family: "Space Grotesk Variable", ui-monospace, monospace; font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: 3px; color: var(--foreground); user-select: all; overflow-wrap: anywhere; }
+.fresh-code .fresh-code-meta { margin: -6px 0 14px; }
+.invite-panel .invite-controls { margin-top: 18px; }
+.invite-empty { margin: 10px 0 0; font-size: 13px; }
+@media (max-width: 520px) { .join-code-form { flex-direction: column; } }
+.fresh-code-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; }
+.fresh-code-row .fresh-code-value { margin: 0; }
+.fresh-code-value.is-masked { user-select: none; letter-spacing: 4px; color: var(--muted); }
+.code-eye { flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px; color: var(--foreground); }
+
+/* Animated tabs: the highlight slides between tabs (see components/AnimatedTabs.tsx). */
+.segmented.animated-tabs button { position: relative; isolation: isolate; background: transparent; box-shadow: none; transition: color .3s; }
+.segmented.animated-tabs button:hover, .segmented.animated-tabs button.active { color: var(--neo-ink); }
+.dark .segmented.animated-tabs button:hover:not(.active) { color: var(--foreground); }
+.segmented.animated-tabs button.active { background: transparent; box-shadow: none; }
+.segmented.animated-tabs .tab-hover, .segmented.animated-tabs .tab-active { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.segmented.animated-tabs .tab-hover { background: var(--surface); outline: 1.5px solid var(--line); }
+.segmented.animated-tabs .tab-active { background: var(--primary); box-shadow: 2px 2px 0 var(--border); }
+.segmented.animated-tabs .tab-label { position: relative; display: inline-flex; align-items: center; }

@@ -39,6 +39,7 @@ import {
 import type { FeedPost, FeedSource, SocialCandidatePost, SocialPlatform, SocialProfile } from '../lib/feed';
 import { Button, Empty, ErrorMessage, Field, Modal } from '../components/ui';
 import { Confirm } from '../components/forms';
+import { AnimatedTabs } from '../components/AnimatedTabs';
 import { PageHeading } from './FundPages';
 
 const platformLabels: Record<SocialPlatform, string> = {
@@ -419,37 +420,28 @@ export function Feed() {
 
       {/* Toolbar: Feed vs Classic Gallery Grid + Source Filter */}
       <div className="feed-toolbar panel">
-        <div className="segmented" aria-label={t('Filter by source', 'উৎস অনুযায়ী ফিল্টার')}>
-          {(
-            [
-              ['all', t('All moments', 'সব মুহূর্ত')],
-              ['direct', t('Direct', 'সরাসরি')],
-              ['instagram', 'Instagram'],
-              ['facebook', 'Facebook'],
-              ['x', 'X'],
-            ] as const
-          ).map(([val, label]) => (
-            <button
-              key={val}
-              className={sourceFilter === val ? 'active' : ''}
-              aria-pressed={sourceFilter === val}
-              onClick={() => setSourceFilter(val)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <AnimatedTabs
+          label={t('Filter by source', 'উৎস অনুযায়ী ফিল্টার')}
+          value={sourceFilter}
+          onChange={setSourceFilter}
+          items={[
+            { value: 'all', label: t('All moments', 'সব মুহূর্ত') },
+            { value: 'direct', label: t('Direct', 'সরাসরি') },
+            { value: 'instagram', label: 'Instagram' },
+            { value: 'facebook', label: 'Facebook' },
+            { value: 'x', label: 'X' },
+          ]}
+        />
 
-        <div className="segmented" aria-label={t('View layout', 'দেখার ধরন')}>
-          <button className={view === 'feed' ? 'active' : ''} aria-pressed={view === 'feed'} onClick={() => setView('feed')}>
-            <LayoutList size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />
-            {t('Feed view', 'ফিড ভিউ')}
-          </button>
-          <button className={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'} onClick={() => setView('grid')}>
-            <Grid2x2 size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />
-            {t('Album grid', 'অ্যালবাম গ্রিড')}
-          </button>
-        </div>
+        <AnimatedTabs
+          label={t('View layout', 'দেখার ধরন')}
+          value={view}
+          onChange={setView}
+          items={[
+            { value: 'feed', label: <><LayoutList size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />{t('Feed view', 'ফিড ভিউ')}</> },
+            { value: 'grid', label: <><Grid2x2 size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 5 }} />{t('Album grid', 'অ্যালবাম গ্রিড')}</> },
+          ]}
+        />
       </div>
 
       {/* Main Content: Instagram-style Feed OR Album Grid */}

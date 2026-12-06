@@ -40,8 +40,9 @@ const fourth = await readFile(new URL('../nhost/004_delete_family.sql', import.m
 const fifth = await readFile(new URL('../nhost/005_payment_range.sql', import.meta.url), 'utf8');
 const sixth = await readFile(new URL('../nhost/006_delete_group.sql', import.meta.url), 'utf8');
 const seventh = await readFile(new URL('../nhost/007_group_location.sql', import.meta.url), 'utf8');
+const eighth = await readFile(new URL('../nhost/008_invite_codes.sql', import.meta.url), 'utf8');
 // One SQL transaction: failure leaves no partially installed application schema.
-const sql = first.replace(/commit;\s*$/i, '') + second.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + third.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + fourth.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + fifth.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + sixth.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + seventh.replace(/^begin;\s*/i, '');
+const sql = first.replace(/commit;\s*$/i, '') + second.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + third.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + fourth.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + fifth.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + sixth.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + seventh.replace(/^begin;\s*/i, '').replace(/commit;\s*$/i, '') + eighth.replace(/^begin;\s*/i, '');
 await request('/v2/query', { type: 'run_sql', args: { source: 'default', sql, cascade: false } });
 try {
   await request('/v1/metadata', { type: 'bulk', args: [...drops, ...operations] });

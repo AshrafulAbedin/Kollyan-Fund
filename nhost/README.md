@@ -1,5 +1,15 @@
 # Nhost connection
 
+## Invite codes (29 November 2026)
+
+Admins open **Fund settings → Invite codes**, choose how long the code stays valid (1 hour, 24 hours or 7 days) and press **Generate code**. The code looks like `7AS4-KZ2Y` and can be copied as text or as a link. Anyone signed in who pastes it into **Join with an invite code** (top of the Find your people page) joins the group straight away, until the code expires or an admin revokes it. The admin then assigns the new member's family. The panel shows how many people have joined with the code.
+
+A group has only one active code. **Replace with new code** (after a confirmation) retires the current code immediately; members who already joined are unaffected. Installing the migration keeps each group's newest active invitation and retires any others.
+
+Codes are 8 characters, letters and numbers (always at least one of each), from an alphabet without look-alikes (no 0/O or 1/I), drawn from PostgreSQL's strong random source. The code is hidden as `••••-••••` until the admin presses the eye button; Copy code always copies the real code. Every issued code is recorded in `private.issued_invite_codes`, which is never cleared (not even by group deletion), so a code is never issued twice. Pasted codes are accepted with or without the dash, spaces or lower case. Older single-use invitations keep working until they expire.
+
+Existing installations run `node --env-file=.env.nhost scripts/update-invite-codes.mjs` for a read-only preflight, then add `--apply` to install `008_invite_codes.sql`. No group data is deleted.
+
 ## Family contributions and expenses (12 November 2026)
 
 The dashboard defaults its family contribution rows to the previous calendar month. Amounts use the saved payment amount or the fund's configured contribution. New rows start Pending; admins can toggle Done/Pending or edit the amount and payment date. Existing payment ordering rules still apply. The month picker changes the displayed contribution period.

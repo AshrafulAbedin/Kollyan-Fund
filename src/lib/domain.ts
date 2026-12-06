@@ -10,7 +10,19 @@ export type Payment = { id: string; group_id: string; family_id: string; month: 
 export type Entry = { id: string; group_id: string; family_id?: string | null; kind: 'expense' | 'addition'; purpose: string; amount: number; occurred_on: string; notes: string; created_at: string };
 export type Asset = { id: string; group_id: string; kind: 'document' | 'gallery'; title: string; path: string | null; url: string | null; created_at: string };
 export type JoinRequest = { id: string; group_id: string; user_id: string; family_id: string; display_name: string; status: 'pending' | 'approved' | 'rejected'; created_at: string };
-export type Invitation = { id: string; group_id: string; code: string; expires_at: string; revoked_at: string | null };
+export type Invitation = { id: string; group_id: string; code: string; expires_at: string; revoked_at: string | null; created_at?: string; use_count?: number };
+/** Letters and digits used for invite codes: no 0/O or 1/I look-alikes. Must match nhost/008_invite_codes.sql. */
+export const INVITE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+/** Time frames (minutes) an admin can choose for an invite code: 1 hour, 24 hours, 7 days. */
+export const INVITE_TIME_FRAMES = [60, 1440, 10080] as const;
+/** Shows an 8-character code as XXXX-XXXX. Older hexadecimal codes are shown unchanged. */
+export function formatInviteCode(code: string) { return /^[2-9A-Z]{8}$/.test(code) ? `${code.slice(0, 4)}-${code.slice(4)}` : code; }
+/** Demo-only generator; live codes are generated and registered by the database. */
+export function randomInviteCode(taken: Iterable<string>) {
+  const used = new Set(taken); const bytes = new Uint8Array(8);
+  for (;;) { crypto.getRandomValues(bytes); const code = Array.from(bytes, b => INVITE_ALPHABET[b % 32]).join(''); if (/[0-9]/.test(code) && /[A-Z]/.test(code) && !used.has(code)) return code; }
+}
+export const isActiveInvitation = (i: Invitation, now = Date.now()) => !i.revoked_at && new Date(i.expires_at).getTime() > now;
 export type Notice = { id: string; user_id: string; group_id: string; kind: string; is_read: boolean; created_at: string };
 export type FundData = { groups: Group[]; memberships: Membership[]; families: Family[]; payments: Payment[]; entries: Entry[]; assets: Asset[]; requests: JoinRequest[]; invitations: Invitation[]; notifications: Notice[] };
 export const emptyData = (): FundData => ({ groups: [], memberships: [], families: [], payments: [], entries: [], assets: [], requests: [], invitations: [], notifications: [] });

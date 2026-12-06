@@ -5,7 +5,7 @@ import { nhost, initializeAuth, fundRequest, fileIdFromPath } from './nhost';
 import type { AppUser as User } from './nhost';
 import { rememberAccount } from './accounts';
 import { DEMO_USER, readDemo, saveDemo } from './demo';
-import { emptyData, planPaymentRange, safeUrl, today, validateFile, validatePayment } from './domain';
+import { emptyData, INVITE_TIME_FRAMES, planPaymentRange, randomInviteCode, safeUrl, today, validateFile, validatePayment } from './domain';
 import type { Asset, FundData, Group, Language, Payment } from './domain';
 const tableMap = { groups: 'groups', memberships: 'memberships', families: 'families', payments: 'payments', entries: 'entries', assets: 'assets', requests: 'join_requests', invitations: 'invitations', notifications: 'notifications' } as const;
 type Table = keyof typeof tableMap;
@@ -215,7 +215,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (name === 'archive_family') { if (!isAdmin) throw new Error('ADMIN_ONLY'); mutateDemo(copy => { if (copy.memberships.some(m => m.family_id === args.p_family)) throw new Error('FAMILY_HAS_MEMBERS'); copy.families.find(f => f.id === args.p_family)!.archived_at = today(); }); return; }
     if (name === 'update_membership') { if (!isAdmin) throw new Error('ADMIN_ONLY'); mutateDemo(copy => { const m = copy.memberships.find(m => m.id === args.p_membership)!; if (m.role === 'admin' && args.p_role !== 'admin' && copy.memberships.filter(x => x.group_id === m.group_id && x.role === 'admin').length <= 1) throw new Error('LAST_ADMIN'); m.family_id = args.p_family as string | null; m.role = args.p_role as 'admin' | 'member'; }); return; }
     if (name === 'remove_membership') { if (!isAdmin) throw new Error('ADMIN_ONLY'); mutateDemo(copy => { const m = copy.memberships.find(m => m.id === args.p_membership)!; if (m.user_id === DEMO_USER) throw new Error('SELF_REMOVAL_BLOCKED'); copy.memberships = copy.memberships.filter(x => x.id !== m.id); }); return; }
-    if (name === 'create_invitation') { if (!isAdmin) throw new Error('ADMIN_ONLY'); const code = crypto.randomUUID().replaceAll('-', ''); mutateDemo(copy => copy.invitations.push({ id: crypto.randomUUID(), group_id: String(args.p_group), code, expires_at: new Date(Date.now() + Number(args.p_minutes) * 60000).toISOString(), revoked_at: null })); return code; }
+    if (name === 'create_invitation') { if (!isAdmin) throw new Error('ADMIN_ONLY'); if (!(INVITE_TIME_FRAMES as readonly number[]).includes(Number(args.p_minutes))) throw new Error('INVALID_EXPIRY'); const code = randomInviteCode(data.invitations.map(i => i.code)); mutateDemo(copy => { const now = new Date().toISOString(); copy.invitations.forEach(i => { if (i.group_id === args.p_group && !i.revoked_at && i.expires_at > now) i.revoked_at = now; }); copy.invitations.push({ id: crypto.randomUUID(), group_id: String(args.p_group), code, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + Number(args.p_minutes) * 60000).toISOString(), revoked_at: null, use_count: 0 }); }); return code; }
     if (name === 'mark_notifications_read') { mutateDemo(copy => copy.notifications.forEach(n => { if (n.user_id === DEMO_USER) n.is_read = true; })); return; }
     throw new Error('LIVE_ONLY');
   };

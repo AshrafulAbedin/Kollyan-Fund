@@ -6,6 +6,7 @@ import familyDeletion from '../../nhost/004_delete_family.sql?raw';
 import paymentRange from '../../nhost/005_payment_range.sql?raw';
 import groupDeletion from '../../nhost/006_delete_group.sql?raw';
 import groupLocation from '../../nhost/007_group_location.sql?raw';
+import inviteCodes from '../../nhost/008_invite_codes.sql?raw';
 import familyExpenses from '../../nhost/003_family_expenses.sql?raw';
 import metadata from '../../nhost/metadata-operations.json';
 
@@ -13,6 +14,8 @@ const db = new PGlite();
 const admin = '00000000-0000-4000-8000-000000000001';
 const member = '00000000-0000-4000-8000-000000000002';
 const outsider = '00000000-0000-4000-8000-000000000003';
+const fifth = '00000000-0000-4000-8000-000000000005';
+const sixth = '00000000-0000-4000-8000-000000000006';
 let group: string, family: string;
 async function call<T = unknown>(user: string, operation: string, payload: object, role = 'user'): Promise<T> {
   const { rows } = await db.query<{ result: T }>('select * from public.kollyan_api($1,$2::jsonb,$3::json)', [operation, JSON.stringify(payload), JSON.stringify({ 'x-hasura-role': role, 'x-hasura-user-id': user })]);
@@ -24,8 +27,8 @@ beforeAll(async () => {
     create schema storage;
     create table storage.buckets(id text primary key,max_upload_file_size bigint,min_upload_file_size bigint,download_expiration int,presigned_urls_enabled boolean);
     create table storage.files(id uuid primary key,bucket_id text,mime_type text,size bigint);
-    insert into auth.users values('${admin}'),('${member}'),('${outsider}');`);
-  await db.exec(schema); await db.exec(api); await db.exec(familyExpenses); await db.exec(familyDeletion); await db.exec(paymentRange); await db.exec(groupDeletion); await db.exec(groupLocation);
+    insert into auth.users values('${admin}'),('${member}'),('${outsider}'),('${fifth}'),('${sixth}');`);
+  await db.exec(schema); await db.exec(api); await db.exec(familyExpenses); await db.exec(familyDeletion); await db.exec(paymentRange); await db.exec(groupDeletion); await db.exec(groupLocation); await db.exec(inviteCodes);
   group = await rpc<string>(admin, 'create_group', { p_name: 'Nhost family', p_description: '', p_category: 'Residential', p_public: true, p_start: '2025-01-01' });
   const created = await call<{ id: string }>(admin, 'insert', { table: 'families', values: { group_id: group, name: 'Family A', start_month: '2025-01-01' } });
   family = created.id;
@@ -99,11 +102,45 @@ describe('Nhost gateway authorization and finance', () => {
     await expect(rpc(admin, 'update_membership', { p_membership: owner.id, p_family: null, p_role: 'member' })).rejects.toThrow('LAST_ADMIN');
     await expect(rpc(admin, 'remove_membership', { p_membership: owner.id })).rejects.toThrow('SELF_REMOVAL_BLOCKED');
   });
-  it('creates expiring single-use invitations and restricts RPC names', async () => {
-    const code = await rpc<string>(admin, 'create_invitation', { p_group: group, p_minutes: 5 });
-    expect(await rpc(outsider, 'accept_invitation', { p_code: code })).toBe(group);
-    await expect(rpc(outsider, 'accept_invitation', { p_code: code })).rejects.toThrow('INVITE_INVALID');
+  it('creates unique, time-limited invite codes that several people can use', async () => {
+    await expect(rpc(admin, 'create_invitation', { p_group: group, p_minutes: 5 })).rejects.toThrow('INVALID_EXPIRY');
+    await expect(rpc(admin, 'create_invitation', { p_group: group, p_minutes: 20160 })).rejects.toThrow('INVALID_EXPIRY');
+    await expect(rpc(outsider, 'create_invitation', { p_group: group, p_minutes: 60 })).rejects.toThrow('ADMIN_ONLY');
+    const codes: string[] = [];
+    for (const m of [60, 1440, 10080]) codes.push(await rpc<string>(admin, 'create_invitation', { p_group: group, p_minutes: m }));
+    for (const c of codes) { expect(c).toMatch(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/); expect(c).toMatch(/[0-9]/); expect(c).toMatch(/[A-Z]/); }
+    expect(new Set(codes).size).toBe(codes.length);
+    // Only one code is active per group: each new code retired the previous one.
+    const active = (await call<{ code: string; revoked_at: string | null; expires_at: string }[]>(admin, 'read', { table: 'invitations', field: 'group_id', value: group }))
+      .filter(i => !i.revoked_at && new Date(i.expires_at) > new Date());
+    expect(active.map(i => i.code)).toEqual([codes[2]]);
+    await expect(rpc(sixth, 'accept_invitation', { p_code: codes[0] })).rejects.toThrow('INVITE_INVALID');
+    const code = codes[2];
+    // Pasted with a dash, spaces and lower case still works.
+    const pasted = ` ${code.slice(0, 4).toLowerCase()}-${code.slice(4)} `;
+    expect(await rpc(outsider, 'accept_invitation', { p_code: pasted })).toBe(group);
+    await expect(rpc(outsider, 'accept_invitation', { p_code: code })).rejects.toThrow('ALREADY_MEMBER');
+    expect(await rpc(fifth, 'accept_invitation', { p_code: code })).toBe(group);
+    const [row] = (await call<{ id: string; code: string; use_count: number }[]>(admin, 'read', { table: 'invitations', field: 'group_id', value: group })).filter(i => i.code === code);
+    expect(row.use_count).toBe(2);
+    await call(admin, 'update', { table: 'invitations', id: row.id, values: { revoked_at: new Date().toISOString() } });
+    await expect(rpc(sixth, 'accept_invitation', { p_code: code })).rejects.toThrow('INVITE_INVALID');
+    const expiring = await rpc<string>(admin, 'create_invitation', { p_group: group, p_minutes: 60 });
+    await db.query("update public.invitations set created_at=now()-interval '2 hours',expires_at=now()-interval '1 hour' where code=$1", [expiring]);
+    await expect(rpc(sixth, 'accept_invitation', { p_code: expiring })).rejects.toThrow('INVITE_INVALID');
+    await expect(rpc(sixth, 'accept_invitation', { p_code: 'NOTAREALCODE' })).rejects.toThrow('INVITE_INVALID');
     await expect(rpc(admin, 'pg_read_file', {})).rejects.toThrow('UNKNOWN_OPERATION');
+  });
+  it('never issues the same invite code twice, even after its group is deleted', async () => {
+    const temp = await rpc<string>(admin, 'create_group', { p_name: 'Code registry', p_description: '', p_category: 'Club', p_public: false, p_start: '2025-01-01' });
+    const code = await rpc<string>(admin, 'create_invitation', { p_group: temp, p_minutes: 60 });
+    await rpc(admin, 'delete_group', { p_group: temp });
+    expect((await db.query('select 1 from private.issued_invite_codes where code=$1', [code])).rows).toHaveLength(1);
+    await expect(db.query('insert into private.issued_invite_codes(code) values($1)', [code])).rejects.toThrow('duplicate');
+    const { rows } = await db.query<{ code: string }>('select private.new_invite_code() as code from generate_series(1,500)');
+    const many = rows.map(r => r.code);
+    expect(new Set(many).size).toBe(500);
+    for (const c of many) { expect(c).toMatch(/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/); expect(c).toMatch(/[0-9]/); expect(c).toMatch(/[A-Z]/); }
   });
   it('reserves uploads under the group and rejects invalid blob metadata', async () => {
     const id = '00000000-0000-4000-8000-000000000011';
@@ -126,7 +163,7 @@ describe('Nhost gateway authorization and finance', () => {
     const df = await call<{ id: string }>(admin, 'insert', { table: 'families', values: { group_id: disposable, name: 'Temp family', start_month: '2025-01-01' } });
     await call(admin, 'insert', { table: 'payments', values: { group_id: disposable, family_id: df.id, month: '2025-01-01', amount: 1000, paid_on: '2025-01-10', status: 'paid' } });
     await call(admin, 'insert', { table: 'entries', values: { group_id: disposable, family_id: df.id, kind: 'expense', purpose: 'Temp expense', amount: 150, occurred_on: '2025-01-12', notes: '' } });
-    await rpc(admin, 'create_invitation', { p_group: disposable, p_minutes: 10 });
+    await rpc(admin, 'create_invitation', { p_group: disposable, p_minutes: 60 });
     await rpc(member, 'request_join', { p_group: disposable, p_family: df.id, p_name: 'Member' });
     await expect(rpc(member, 'delete_group', { p_group: disposable })).rejects.toThrow('ADMIN_ONLY');
     await expect(rpc(outsider, 'delete_group', { p_group: disposable })).rejects.toThrow('ADMIN_ONLY');
