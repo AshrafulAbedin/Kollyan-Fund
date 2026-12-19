@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { nhost, signInGoogle } from '../lib/nhost';
+import { live, signInGoogle } from '../lib/api';
 import { useStore } from '../lib/store';
 import { Button, ErrorMessage } from '../components/ui';
 
@@ -75,17 +75,12 @@ function TakaContributionArt({ label }: { label: string }) {
           className="taka-outline"
         />
 
-        {/* Bottom-right large coin cradled by two hands */}
+        {/* Bottom-right large coin */}
         <g transform="translate(422 268)">
           <circle cx="0" cy="0" r="36" className="taka-outline-soft" />
           <circle cx="0" cy="0" r="28" className="taka-outline-dashed" />
           <text x="0" y="12" textAnchor="middle" className="taka-symbol-lg">৳</text>
         </g>
-        <path
-          d="M392 342 C388 320, 376 300, 372 278 C369 260, 374 240, 384 226 C390 218, 398 224, 392 236 C386 248, 384 264, 390 280 C396 290, 408 298, 412 310 M454 342 C458 320, 470 300, 474 278 C477 260, 472 240, 462 226 C456 218, 448 224, 454 236 C460 248, 462 264, 456 280 C450 290, 438 298, 434 310"
-          className="taka-outline"
-        />
-
         {/* Central 3D Kollyan Fund Box */}
         <g transform="translate(224 160)">
           <polygon points="0,0 44,58 44,172 0,152" className="taka-box-shade" />
@@ -103,5 +98,5 @@ function TakaContributionArt({ label }: { label: string }) {
 export function Auth() {
   const { t, enterDemo, error: authError } = useStore();
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
-  return <main className="auth-page"><div className="auth-aside"><div className="brand"><span className="brand-mark">k<span>•</span></span><span>Kollyan Fund</span></div><TakaContributionArt label={t('FUND', 'তহবিল')}/><h1>{t('Your family’s fund, together.', 'আপনার পরিবারের তহবিল, একসাথে।')}</h1><p>{t('Track contributions, shared expenses and important files in your group.', 'চাঁদা, যৌথ খরচ ও গুরুত্বপূর্ণ ফাইল আপনার গ্রুপে রাখুন।')}</p><span className="auth-trust-line"><ShieldCheck size={16}/>{t('Google-verified access · Private family ledger', 'Google যাচাইকৃত প্রবেশ · পারিবারিক গোপন হিসাব')}</span></div><div className="auth-main"><div className="auth-form"><button className="text-button" onClick={enterDemo}><ArrowLeft size={15}/>{t('Explore the demo', 'ডেমো দেখুন')}</button><div><div className="eyebrow">KOLLYAN FUND</div><h2>{t('Welcome to your fund', 'আপনার তহবিলে স্বাগতম')}</h2><p className="muted">{t('Use your Google account to sign in or join for the first time.', 'সাইন ইন বা প্রথমবার যোগ দিতে আপনার Google অ্যাকাউন্ট ব্যবহার করুন।')}</p></div>{!nhost && <div className="notice">{t('Nhost is not configured. Follow nhost/README.md to connect the project.', 'Nhost সংযোগের জন্য nhost/README.md অনুসরণ করুন।')}</div>}{(error || authError) && <ErrorMessage error={error || authError!}/>}<Button disabled={busy || !nhost} onClick={async () => { setBusy(true); setError(''); try { await signInGoogle(); } catch (e) { setError((e as Error).message); setBusy(false); } }}>{busy ? t('Opening Google…', 'Google খোলা হচ্ছে…') : t('Continue with Google', 'Google দিয়ে চালিয়ে যান')}</Button><p className="muted">{t('Group access is granted by invitation or admin approval.', 'আমন্ত্রণ বা অ্যাডমিনের অনুমোদনে গ্রুপে প্রবেশ করা যাবে।')}</p></div></div></main>;
+  return <main className="auth-page"><div className="auth-aside"><div className="brand"><span className="brand-mark">k<span>•</span></span><span>Kollyan Fund</span></div><TakaContributionArt label={t('FUND', 'তহবিল')}/><h1>{t('Your family’s fund, together.', 'আপনার পরিবারের তহবিল, একসাথে।')}</h1><p>{t('Track contributions, shared expenses and important files in your group.', 'চাঁদা, যৌথ খরচ ও গুরুত্বপূর্ণ ফাইল আপনার গ্রুপে রাখুন।')}</p><span className="auth-trust-line"><ShieldCheck size={16}/>{t('Google-verified access · Private family ledger', 'Google যাচাইকৃত প্রবেশ · পারিবারিক গোপন হিসাব')}</span></div><div className="auth-main"><div className="auth-form"><button className="text-button" onClick={enterDemo}><ArrowLeft size={15}/>{t('Explore the demo', 'ডেমো দেখুন')}</button><div><div className="eyebrow">KOLLYAN FUND</div><h2>{t('Welcome to your fund', 'আপনার তহবিলে স্বাগতম')}</h2><p className="muted">{t('Use your Google account to sign in or join for the first time.', 'সাইন ইন বা প্রথমবার যোগ দিতে আপনার Google অ্যাকাউন্ট ব্যবহার করুন।')}</p></div>{!live && <div className="notice">{t('This build runs as a demo only.', 'এই সংস্করণটি শুধু ডেমো।')}</div>}{(error || authError) && <ErrorMessage error={error || authError!} onDismiss={error ? () => setError('') : undefined}/>}<Button disabled={busy || !live} onClick={async () => { setBusy(true); setError(''); try { await signInGoogle(); } catch (e) { setError((e as Error).message); setBusy(false); } }}>{busy ? t('Opening Google…', 'Google খোলা হচ্ছে…') : t('Continue with Google', 'Google দিয়ে চালিয়ে যান')}</Button><p className="muted">{t('Group access is granted by invitation or admin approval.', 'আমন্ত্রণ বা অ্যাডমিনের অনুমোদনে গ্রুপে প্রবেশ করা যাবে।')}</p></div></div></main>;
 }

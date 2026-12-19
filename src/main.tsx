@@ -8,5 +8,7 @@ import '@fontsource-variable/space-grotesk';
 import './styles.css';
 import './profile-tools.css';
 import './neobrutal.css';
+import './onboarding.css';
+import './feedback.css';
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 15000, retry: 1, refetchOnWindowFocus: true } } });
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={queryClient}><StoreProvider><App/></StoreProvider></QueryClientProvider></React.StrictMode>);

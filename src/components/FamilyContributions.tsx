@@ -33,7 +33,7 @@ export function FamilyContributions({ month: controlledMonth, onMonthChange }: {
     }
   };
 
-  const [record, setRecord] = useState<{ family: Family; payment?: Payment } | null>(null);
+  const [record, setRecord] = useState<{ family: Family; payment?: Payment; defaultStatus?: Payment['status'] } | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [expenseFamily, setExpenseFamily] = useState<Family | null>(null);
   const [expenseEdit, setExpenseEdit] = useState<Entry | null>(null);
@@ -65,6 +65,8 @@ export function FamilyContributions({ month: controlledMonth, onMonthChange }: {
   const effectiveDate = selectedDate <= today() ? selectedDate : today();
 
   const toggle = async (f: Family, p?: Payment) => {
+    // Without a fixed amount there is nothing to assume, so ask what the family paid.
+    if (!p && group.contribution === null) { setRecord({ family: f, defaultStatus: 'paid' }); return; }
     setBusy(true); setError('');
     try {
       const values = { group_id: group.id, family_id: f.id, month, amount: Number(p?.amount ?? group.contribution), status: p?.status === 'paid' ? 'pending' as const : 'paid' as const, paid_on: p?.status === 'paid' ? p.paid_on : effectiveDate };
@@ -141,7 +143,7 @@ export function FamilyContributions({ month: controlledMonth, onMonthChange }: {
                 {familyExpenseTotal > 0 && <small className="family-expense-note">{t('Expenses:', 'খরচ:')} {money(familyExpenseTotal, language)}</small>}
               </div>
             </td>
-            <td className="amount" data-label={t('Contribution', 'চাঁদা')}>{money(p?.amount ?? group.contribution, language)}</td>
+            <td className="amount" data-label={t('Contribution', 'চাঁদা')}>{p ? money(p.amount, language) : group.contribution === null ? <span className="muted">{t('Any amount', 'যেকোনো পরিমাণ')}</span> : money(group.contribution, language)}</td>
             <td className="payment-status-cell">{isAdmin ? <Button className="payment-toggle" variant="secondary" disabled={busy} aria-label={`${f.name}: ${p?.status === 'paid' ? 'Mark pending' : 'Mark as done'}`} aria-pressed={p?.status === 'paid'} onClick={() => void toggle(f, p)}>{p?.status === 'paid' ? t('Done', 'পরিশোধিত') : t('Pending', 'বকেয়া')}</Button> : <Status paid={p?.status === 'paid'}/>}</td>
             {isAdmin && <td className="family-actions"><div className="button-group"><button className="icon-button" aria-label={`${t('Edit contribution for', 'চাঁদা সম্পাদনা')} ${f.name}`} onClick={() => setRecord({ family: f, payment: p })}><Edit3 size={16}/></button><Button variant="secondary" onClick={() => setExpenseFamily(f)}>{t('Expense', 'খরচ')}</Button><button className="icon-button delete-family-button" aria-label={`${t('Delete family', 'পরিবার মুছুন')} ${f.name}`} onClick={() => setDeletion(f)}><Trash2 size={18}/></button></div></td>}
           </tr>;

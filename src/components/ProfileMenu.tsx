@@ -1,8 +1,8 @@
 import * as Dropdown from '@radix-ui/react-dropdown-menu';
-import { ChevronRight, Compass, Settings2, UserRound, Users } from 'lucide-react';
+import { ChevronRight, Compass, Route, Settings2, UserRound, Users } from 'lucide-react';
 import { useStore } from '../lib/store';
 
-export function ProfileMenu({ navigate }: { navigate: (page: string) => void }) {
+export function ProfileMenu({ navigate, onTour }: { navigate: (page: string) => void; onTour?: () => void }) {
   const { t, demo, user } = useStore();
   const initials = demo ? 'D' : user?.email?.slice(0, 1).toUpperCase() || 'K';
   const items = [
@@ -13,7 +13,7 @@ export function ProfileMenu({ navigate }: { navigate: (page: string) => void }) 
   ];
   return <Dropdown.Root>
     <Dropdown.Trigger asChild>
-      <button className="topbar-avatar profile-trigger" aria-label={t('Open profile menu', 'প্রোফাইল মেনু খুলুন')} title={t('Your profile', 'আপনার প্রোফাইল')}>{initials}</button>
+      <button data-tour="profile" className="topbar-avatar profile-trigger" aria-label={t('Open profile menu', 'প্রোফাইল মেনু খুলুন')} title={t('Your profile', 'আপনার প্রোফাইল')}>{initials}</button>
     </Dropdown.Trigger>
     <Dropdown.Portal>
       <Dropdown.Content className="profile-menu" side="bottom" align="end" sideOffset={10} collisionPadding={12}>
@@ -23,6 +23,10 @@ export function ProfileMenu({ navigate }: { navigate: (page: string) => void }) 
           <span className="profile-menu-icon"><item.icon size={19}/></span>
           <span><strong>{item.label}</strong><small>{item.description}</small></span><ChevronRight size={15}/>
         </Dropdown.Item>)}
+        {onTour && <><Dropdown.Separator className="profile-menu-separator"/><Dropdown.Item className="profile-menu-item" onSelect={onTour}>
+          <span className="profile-menu-icon"><Route size={19}/></span>
+          <span><strong>{t('Take the tour', 'পরিচিতি দেখুন')}</strong><small>{t('A one-minute walk through the app', 'এক মিনিটে অ্যাপটি ঘুরে দেখুন')}</small></span><ChevronRight size={15}/>
+        </Dropdown.Item></>}
       </Dropdown.Content>
     </Dropdown.Portal>
   </Dropdown.Root>;

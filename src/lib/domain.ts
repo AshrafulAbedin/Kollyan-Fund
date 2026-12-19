@@ -1,10 +1,9 @@
 export type Language = 'en' | 'bn';
 export type Category = 'Residential' | 'Office' | 'Sports' | 'Club' | 'Religion' | 'Other';
 export const categories: Category[] = ['Residential', 'Office', 'Sports', 'Club', 'Religion', 'Other'];
-export const DEFAULT_CONTRIBUTION = 1000;
-export const DEFAULT_TARGET = 6000;
-export type Group = { id: string; name: string; description: string; location?: string; category: Category; is_public: boolean; contribution: number; monthly_target: number; base_savings: number; tracking_start: string; created_at: string };
-export type Membership = { id: string; group_id: string; user_id: string; family_id: string | null; role: 'admin' | 'member' };
+/** contribution and monthly_target are null when the fund has no fixed amount or no target. */
+export type Group = { id: string; name: string; description: string; location?: string; category: Category; is_public: boolean; contribution: number | null; monthly_target: number | null; base_savings: number; tracking_start: string; created_at: string };
+export type Membership = { id: string; group_id: string; user_id: string; family_id: string | null; role: 'host' | 'admin' | 'member' };
 export type Family = { id: string; group_id: string; name: string; start_month: string; archived_at: string | null };
 export type Payment = { id: string; group_id: string; family_id: string; month: string; amount: number; paid_on: string; status: 'paid' | 'pending' };
 export type Entry = { id: string; group_id: string; family_id?: string | null; kind: 'expense' | 'addition'; purpose: string; amount: number; occurred_on: string; notes: string; created_at: string };
@@ -94,9 +93,9 @@ export function planCarryForwardPayments(
   payments: Payment[],
   input: { startMonth: string; totalAmount: number; paidOn: string; monthlyRate?: number; replaceStart?: boolean },
 ): { id?: string; values: Omit<Payment, 'id'> }[] {
-  const rate = Number(input.monthlyRate ?? group.contribution) || DEFAULT_CONTRIBUTION;
+  const rate = Number(input.monthlyRate ?? group.contribution); // 0 without a fixed amount: there is no surplus to carry.
   let remaining = Math.round(Number(input.totalAmount) * 100) / 100;
-  if (!Number.isFinite(remaining) || remaining <= 0 || rate <= 0) throw new Error('INVALID_AMOUNT');
+  if (!Number.isFinite(remaining) || remaining <= 0 || !(rate > 0)) throw new Error('INVALID_AMOUNT');
   const targetStart = monthKey(input.startMonth);
   const overdue = firstOverdue(family, group, payments, targetStart);
   let cursor = overdue || targetStart;

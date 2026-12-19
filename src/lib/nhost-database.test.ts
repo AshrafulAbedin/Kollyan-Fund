@@ -8,6 +8,8 @@ import groupDeletion from '../../nhost/006_delete_group.sql?raw';
 import groupLocation from '../../nhost/007_group_location.sql?raw';
 import inviteCodes from '../../nhost/008_invite_codes.sql?raw';
 import familyExpenses from '../../nhost/003_family_expenses.sql?raw';
+import hostRole from '../../nhost/009_host_role.sql?raw';
+import optionalAmounts from '../../nhost/010_optional_amounts.sql?raw';
 import metadata from '../../nhost/metadata-operations.json';
 
 const db = new PGlite();
@@ -173,5 +175,27 @@ describe('Nhost gateway authorization and finance', () => {
     for (const table of ['families', 'payments', 'entries', 'invitations', 'join_requests', 'memberships', 'assets', 'notifications']) {
       expect(await call<unknown[]>(admin, 'read', { table, field: 'group_id', value: disposable })).toEqual([]);
     }
+  });
+});
+
+describe('optional contribution and target (009 and 010)', () => {
+  beforeAll(async () => { await db.exec(hostRole); await db.exec(optionalAmounts); });
+  it('creates a group without amounts, then lets its host set and clear each one', async () => {
+    const id = await rpc<string>(admin, 'create_group', { p_name: 'Flexible fund', p_description: '', p_category: 'Other', p_public: false, p_start: '2025-01-01' });
+    const read = async () => (await call<{ id: string; contribution: number | null; monthly_target: number | null }[]>(admin, 'read', { table: 'groups' })).find(g => g.id === id);
+    expect(await read()).toMatchObject({ contribution: null, monthly_target: null });
+    await call(admin, 'update', { table: 'groups', id, values: { contribution: 250.5 } });
+    expect(await read()).toMatchObject({ contribution: 250.5, monthly_target: null });
+    await call(admin, 'update', { table: 'groups', id, values: { contribution: null, monthly_target: 9000 } });
+    expect(await read()).toMatchObject({ contribution: null, monthly_target: 9000 });
+    await expect(call(admin, 'update', { table: 'groups', id, values: { contribution: 0 } })).rejects.toThrow('violates');
+    await expect(call(outsider, 'update', { table: 'groups', id, values: { monthly_target: 1 } })).rejects.toThrow('WRITE_NOT_ALLOWED');
+  });
+  it('still rejects zero or negative amounts, and keeps existing groups as they were', async () => {
+    const args = { p_name: 'Bad amounts', p_description: '', p_category: 'Other', p_public: false, p_start: '2025-01-01' };
+    await expect(rpc(admin, 'create_group', { ...args, p_contribution: -5 })).rejects.toThrow('CONTRIBUTION_INVALID');
+    await expect(rpc(admin, 'create_group', { ...args, p_target: 0 })).rejects.toThrow('TARGET_INVALID');
+    const groups = await call<{ id: string; contribution: number; monthly_target: number }[]>(admin, 'read', { table: 'groups' });
+    expect(groups.find(g => g.id === group)).toMatchObject({ contribution: 1000, monthly_target: 6000 });
   });
 });

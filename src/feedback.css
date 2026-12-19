@@ -1,0 +1,36 @@
+/* Friendly error cards. Built on the neobrutal tokens. */
+
+/* Error card: tinted icon tile + plain title + one actionable sentence. */
+.error-state { --tone: var(--neo-coral); position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 1.5px solid var(--border); border-left: 6px solid var(--tone); border-radius: 10px; background: var(--surface); color: var(--foreground); box-shadow: 3px 3px 0 var(--border); text-align: left; }
+.error-state-offline, .error-state-device { --tone: var(--neo-teal); }
+.error-state-session, .error-state-permission { --tone: var(--neo-lilac); }
+.error-state-setup { --tone: #ffe08a; }
+.error-state-art { position: relative; display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; margin-top: 2px; border: 2px solid var(--neo-ink); background: var(--tone); color: var(--neo-ink); box-shadow: 2px 2px 0 var(--border); }
+.error-state-badge { position: absolute; top: -9px; right: -9px; display: grid; place-items: center; width: 19px; height: 19px; border: 2px solid var(--surface); border-radius: 50%; background: var(--neo-ink); color: var(--primary); font-size: 11px; font-weight: 800; line-height: 1; }
+.error-state-copy { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.error-state:has(.error-state-close) .error-state-copy { padding-right: 26px; }
+.error-state-copy strong { font-family: "Space Grotesk Variable", "Nirmala UI", sans-serif; font-size: 15px; line-height: 1.3; }
+.error-state-copy p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+.error-state-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.error-state-retry { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--primary); color: var(--neo-ink); font-size: 12.5px; font-weight: 700; box-shadow: 2px 2px 0 var(--border); cursor: pointer; transition: transform var(--bk-dur-snap) var(--bk-ease-snap), box-shadow var(--bk-dur-snap); }
+.error-state-retry:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--border); }
+.error-state-link { display: inline-flex; align-items: center; gap: 5px; padding: 6px 4px; border: 0; background: none; color: var(--muted); font-size: 12.5px; font-weight: 650; cursor: pointer; }
+.error-state-link:hover { color: var(--foreground); }
+.error-state-link svg { transition: transform var(--bk-dur-snap); }
+.error-state-link svg.is-open { transform: rotate(180deg); }
+.error-state-details { display: flex; align-items: flex-start; gap: 8px; margin-top: 6px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 6px; background: var(--soft); }
+.error-state-details code { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; line-height: 1.5; color: var(--foreground); overflow-wrap: anywhere; user-select: all; }
+.error-state-close { position: absolute; top: 8px; right: 8px; }
+.error-state-page { flex-direction: column; align-items: center; gap: 18px; max-width: 520px; margin: 48px auto; padding: 40px 28px 32px; border-left-width: 1.5px; border-top: 6px solid var(--tone); text-align: center; box-shadow: var(--shadow); }
+.error-state-page .error-state-art { width: 76px; height: 76px; box-shadow: 4px 4px 0 var(--border); }
+.error-state-page .error-state-badge { width: 26px; height: 26px; font-size: 14px; }
+.error-state-page .error-state-copy { align-items: center; gap: 6px; }
+.error-state-page .error-state-copy strong { font-size: 22px; }
+.error-state-page .error-state-copy p { font-size: 14px; max-width: 400px; }
+.error-state-page .error-state-actions { justify-content: center; margin-top: 12px; }
+.error-state-page .error-state-retry { padding: 9px 16px; font-size: 13.5px; }
+
+/* Invite code with an impossible shape. */
+.onboard-code.is-wrong .invite-code-input { border-color: var(--danger); box-shadow: 4px 4px 0 var(--danger); }
+.onboard-code-meter span.is-wrong { background: var(--neo-coral); }
+.onboard-code-wrong { font-weight: 600; color: var(--danger); }

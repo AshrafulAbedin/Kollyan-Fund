@@ -7,15 +7,16 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:pages": "tsc -b && vite build --outDir pages/dist --emptyOutDir && node scripts/build-pages.mjs",
+    "deploy": "npm run build:pages && cd pages && wrangler pages deploy --branch main --commit-dirty=true"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/space-grotesk": "^5.3.0",
-    "@nhost/nhost-js": "^4.9.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-dropdown-menu": "^2.2.1",
-    "@supabase/supabase-js": "^2.80.0",
     "@tanstack/react-query": "^5.90.0",
     "adhan": "^4.4.6",
     "ascii-reveal": "^0.3.0",
@@ -28,6 +29,7 @@
     "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
     "@electric-sql/pglite": "^0.5.15",
     "@tailwindcss/vite": "^4.1.0",
     "@testing-library/react": "^16.3.3",
@@ -35,9 +37,11 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.0.0",
     "jsdom": "^29.1.1",
+    "pg": "^8.23.1",
     "tailwindcss": "^4.1.0",
     "typescript": "~5.9.3",
     "vite": "^7.2.0",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.172.1"
   }
 }

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreProvider } from './lib/store';
 import App from './App';
 
-vi.mock('./lib/nhost', async (original) => ({ ...await original<typeof import('./lib/nhost')>(), nhost: null }));
+vi.mock('./lib/api', async original => ({ ...await original<typeof import('./lib/api')>(), live: false }));
 const locate = vi.fn();
 const request = vi.fn();
 const permission = { state: 'prompt', onchange: null as (() => void) | null };

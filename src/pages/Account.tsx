@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LogOut, ShieldCheck, UserRound, X } from 'lucide-react';
-import { signInGoogle, signOut } from '../lib/nhost';
+import { signInGoogle, signOut } from '../lib/api';
 import { useStore } from '../lib/store';
 import { forgetAccount, readAccounts } from '../lib/accounts';
 import { Button, ErrorMessage } from '../components/ui';

@@ -8,7 +8,7 @@ import { createDemo, saveDemo, readDemo } from './lib/demo';
 import { balance, currentMonth, monthLabel } from './lib/domain';
 import { Dashboard } from './pages/Dashboard';
 import { Transactions } from './pages/FundPages';
-vi.mock('./lib/nhost', async original => ({ ...await original<typeof import('./lib/nhost')>(), nhost: null }));
+vi.mock('./lib/api', async original => ({ ...await original<typeof import('./lib/api')>(), live: false }));
 function Screens() {
   const [page, setPage] = useState('dashboard');
   const { group, rpc } = useStore();

@@ -5,7 +5,7 @@ const STORAGE_KEY = 'kollyan-demo-v1';
 export function createDemo(): FundData {
   const data = emptyData(); const month = currentMonth(); const year = month.slice(0, 4); const start = `${year}-01-01`;
   data.groups = [{ id: 'demo-group', name: 'Shamsul Haq Mollah Bari', description: 'A little from each of us. A stronger tomorrow for all of us.', category: 'Residential', is_public: false, contribution: 1000, monthly_target: 6000, base_savings: 18000, tracking_start: start, created_at: start }];
-  data.memberships = [{ id: 'demo-membership', group_id: 'demo-group', user_id: DEMO_USER, family_id: 'family-1', role: 'admin' }];
+  data.memberships = [{ id: 'demo-membership', group_id: 'demo-group', user_id: DEMO_USER, family_id: 'family-1', role: 'host' }];
   const names = ['Abdul Karim', 'Abdul Rahman', 'Abu Bakar', 'Jamal Uddin', 'Kamal Hossain', 'Shamsul Haq'];
   data.families = names.map((name, i) => ({ id: `family-${i + 1}`, group_id: 'demo-group', name: `${name} Family`, start_month: start, archived_at: null }));
   for (const m of monthsBetween(start, month)) data.families.forEach((f, i) => { if (m < month || i < 4) data.payments.push({ id: `${f.id}-${m}`, group_id: f.group_id, family_id: f.id, month: m, status: 'paid', amount: 1000, paid_on: m < month ? m.slice(0, 7) + '-05' : today() }); });

@@ -1,121 +1,266 @@
-# UI refresh — 12 November 2026
-
-The app uses a neobrutalist theme in `src/neobrutal.css`, adapted from [BoldKit](https://github.com/ANIBIT14/boldkit): outlined surfaces, offset shadows and press interactions, with cream/lime light and slate/lime dark palettes. Locally hosted DM Sans and Space Grotesk fonts provide the type hierarchy; the header includes a persistent theme switch. Family contribution tables become cards on small screens. The MIT license is included in `third-party/BoldKit-LICENSE.txt`.
-
-[ASCII Reveal](https://github.com/quanhoangindex/ascii-reveal) provides heading reveal animations through `PageReveal` and loading skeletons. Financial figures, input fields and table controls are excluded from the effect. Reduced-motion preferences are supported, and browsers without the required observer APIs receive normal static content.
-
-Local visual verification uses an isolated demo browser; screenshots are under `artifacts/`. Existing finance, family deletion and authorization behavior is unchanged by this theme.
-
----
-
-# Current backend: Nhost (8 November 2026)
-
-The app now uses Nhost with Google-only sign-in. Follow [nhost/README.md](nhost/README.md) for the selected project's setup, SQL migrations, private uploads and live verification steps. Public connection values are configured locally, and the remote PostgreSQL schema, storage bucket, and Hasura metadata have been installed and verified against `vyfohmwwdwetbmtdudwv` (`ap-southeast-1`). Google OAuth provider credentials, allowed redirect URL configuration (`http://127.0.0.1:5173/`), and end-to-end two-account sign-in/upload verification remain pending in the Nhost and Google Cloud consoles. No billing account or card has been added.
-
-The sections below describe the earlier Supabase implementation and are retained as migration history. They are **not the current connection instructions**. The Nhost implementation uses 60-second foreground refresh instead of Supabase Realtime, and Google manages passwords/recovery.
-
----
-
 # Kollyan Fund
 
-A mobile-first family welfare fund app built with React, TypeScript, Vite, Tailwind CSS, Radix/shadcn-style accessible components, TanStack Query and the Supabase client used by Lovable Cloud. No custom backend server.
+A web app for running a family or community welfare fund: who has contributed each month, what the fund has spent, and what is left. It works on phones and desktops, in English and Bengali, with amounts in Taka (৳).
 
-## Run locally
+**Live site:** https://kollyanfund.pages.dev
 
-Requires Node.js 22.12+ and npm.
+- [How it fits together](#how-it-fits-together)
+- [Run it on your computer](#run-it-on-your-computer)
+- [Make a change](#make-a-change)
+- [Publish](#publish)
+- [How the fund works](#how-the-fund-works)
+- [Security and privacy](#security-and-privacy)
+- [Troubleshooting](#troubleshooting)
+- [Set up from scratch](#set-up-from-scratch)
+- [Older files](#older-files)
+
+## How it fits together
+
+| Part | Technology | Where |
+|---|---|---|
+| Website | React, TypeScript, Vite, Tailwind CSS | `src/` |
+| API | Cloudflare, serves `/api/*` | `worker/` |
+| Database | Neon (PostgreSQL) | `nhost/*.sql`, `neon/*.sql` |
+| Uploaded files | Cloudflare Workers KV | `FILES` in the two `wrangler.jsonc` files |
+| Sign-in | Google only | `worker/auth.ts` |
+| Hosting | Cloudflare Pages | `pages/wrangler.jsonc` |
+
+The SQL in `nhost/` is the **current** database schema. The folder keeps its name from an earlier host that is no longer used.
+
+## Run it on your computer
+
+You need Node.js 22.12 or newer. The first time, follow [Set up from scratch](#set-up-from-scratch).
+
+Use two terminals in the project folder, and keep both open:
 
 ```powershell
-npm ci
+# Terminal 1: the API. Wait for "Ready on http://127.0.0.1:8787".
+npx wrangler dev
+```
+
+```powershell
+# Terminal 2: the website.
 npm run dev
 ```
 
-Open http://127.0.0.1:5173. Without a project connection the app opens a clearly labelled **local demo**. Demo changes persist only in this browser's local storage (`kollyan-demo-v1`). Demo data is never inserted into the database. The member/admin switch is only a demo preview; production authorization comes from database membership rows.
+Open http://127.0.0.1:5173. Press `Ctrl+C` in each terminal to stop.
+
+> **Local changes can be real changes.** The app on your computer uses the database in `.dev.vars`. If that is the live one, a group or payment you add locally appears on the live site too. Uploaded files are the exception: locally, they stay on your computer.
+
+To try things safely, choose **Explore the demo** on the sign-in page. Demo changes stay in your browser. To run only the demo, without the API, database or Google:
 
 ```powershell
-npm test
-npm run build
-npm audit
+$env:VITE_DEMO_ONLY = 'true'; npm run dev
 ```
 
-## Connect your Lovable Cloud project
+Close that terminal afterwards to go back to the real app.
 
-1. Import this source into your Lovable project / connected repository. Keep your project's existing generated integration files and auth configuration. This new source does not overwrite any generated files.
-2. Ask Lovable to apply `supabase/migrations/202611070001_kollyan_fund.sql` to the **new, empty project's Cloud database**. It creates the application tables, policies, constrained functions, private file bucket, and realtime publication. It contains no production sample data and no DROP statements. If your Cloud project already has tables with these names, review and adapt the migration before applying it; do not run it blindly against an existing database.
-3. Supply your project's **public browser connection values** in the project's existing environment/configuration mechanism:
+## Make a change
 
-   ```text
-   VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-   VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
+1. Run the app locally and edit the code. The website updates as you save.
+2. Check it. Both commands must finish without errors:
+
+   ```powershell
+   npm test
+   npm run build
    ```
 
-   `VITE_SUPABASE_ANON_KEY` is also accepted for projects with the legacy public anon key. For standalone local development, you can create an ignored `.env.local` containing these values. No environment files or secrets have been created for you. Never put a service-role key, secret key, database password or Google client secret in a `VITE_` variable.
+3. Save it to GitHub:
 
-4. In **your existing Lovable Cloud project configuration**, enable email/password and Google sign-in and configure the allowed website and callback URLs for local development and the deployed site. Keep email confirmation enabled according to your project's requirements; the app handles both immediate sessions and email-confirmation-required signup. Disable anonymous sign-ins. The database also rejects anonymous JWT sessions.
-5. Restart the dev server after setting connection values. Click **Connect & sign in**, register/sign in, then create your real group. Its creator receives the first protected admin membership. Add real families and their applicable contribution start months. Set your starting savings, per-family amount and monthly target separately.
-6. Publish the Vite `dist/` directory through your existing Lovable deployment workflow. Use HTTPS and include the deployed origin in auth redirect settings. This is a responsive website, not a native APK. A service worker/PWA is not added: there was no existing PWA implementation to preserve, and private data is not cached for offline use.
+   ```powershell
+   git add -A
+   git status
+   git commit -m "Describe the change"
+   git push
+   ```
 
-No separate backend dashboard or custom server is required. If integrating with a generated Lovable client, import that client in `src/lib/backend.ts` instead of creating a second client; leave generated client and database-type files untouched.
+   `git status` must not list `.dev.vars`, `.env.local` or `backup/`. This repository is public.
 
-## What is implemented
+4. [Publish](#publish) it. Pushing to GitHub does **not** update the live site.
 
-- Useful dashboard, transparent balance formula, monthly contribution chart and recent transactions.
-- Responsive navigation, mobile contribution rows, keyboard-accessible dialogs, visible payment dates, English/Bengali UI, saved light/dark preference and Taka currency.
-- Multiple groups, categories, public discovery with minimal information, create group, join requests, approval/rejection, notification bell and realtime cache invalidation.
-- Private one-use invitation codes/links, trusted server expiry (5 minutes–24 hours), revocation, and membership uniqueness.
-- Protected admin/member roles, one family per member per group, last-admin protection, blocked self-removal and admin-controlled family assignment.
-- Family archiving preserves payment history. Families with assigned members must be reassigned first. No direct deletion of family/payment history is granted.
-- Separate defaults of ৳1,000 per family and ৳6,000 group target, negative base savings, additional money, expenses, historical payment entry and overdue-first enforcement.
-- Private documents (PDF/PNG/JPG/DOC/DOCX), HTTPS external links, multiple gallery uploads and a manual slideshow. The live bucket enforces MIME types and a 10 MB limit. Demo uploads use local storage with a 2 MB per-file limit; browser quota errors are reported.
-- Monthly and yearly print-ready statements. **Save as PDF opens the browser's print dialog**; choose Save as PDF there. It is not a one-click binary PDF download. Cash balances use payment dates; contribution status uses contribution months. Annual report UI and backend RPC both require the year to have ended and all applicable payments to be complete. Members already have access to raw group data; this eligibility rule does not prevent them independently exporting that data.
+For a bigger or riskier change, work on a branch so `main` always holds a working version:
 
-## Architecture and security boundaries
+```powershell
+git switch -c my-change          # start the branch, then commit as usual
+git switch main                  # when it is ready, go back
+git merge my-change              # and bring the change in
+```
 
-- `src/lib/domain.ts`: pure money/date/payment/report rules.
-- `src/lib/store.tsx`: query cache, selected-group loading with keyset pagination, unique realtime channel lifecycle, guarded mutations, file handling and isolated demo adapter.
-- `src/lib/backend.ts`: public browser connection only.
-- `src/pages/`: feature screens; `src/components/`: shared forms and accessible UI primitives.
-- `src/styles.css`: semantic design tokens and responsive/print styles.
-- `supabase/migrations/`: the authoritative schema, grants, RLS, constraints, indexes and privileged RPCs.
-- Every application table has RLS. Anonymous users have no table/RPC grants. Private group data is member-only. Ordinary members cannot write financial data or membership roles. Sensitive membership changes are serialized using group locks. Payment checks use family locks.
-- Files live in a private bucket under group-scoped paths. Members receive 60-second signed links; an already-issued signed link remains usable until expiry. Removing a document first revokes metadata access, then removes the stored object; failed cleanup is reported. External HTTPS links are not access-controlled by this app; the destination's own permissions apply.
-- React escapes rendered text; external links accept HTTPS only. No `dangerouslySetInnerHTML`, private credentials, analytics, or external font requests are used.
-- `public/_headers` supplies a restrictive CSP, anti-framing, no-referrer and MIME-sniffing protections for static hosts that support this format. Verify equivalent headers on your actual Lovable deployment; a Vite development server does not apply this file. If your Cloud project uses a custom API/storage domain, add only that exact HTTPS/WSS origin to the applicable CSP directives before deployment.
-- The migration and code do not change authentication settings. Enable provider-side auth rate limits and email delivery appropriate to your actual Cloud project. File MIME/size checks are not antivirus scanning.
-- The initial schema preserves each recorded payment amount. The current default contribution is used for missing/pending obligations; changing it does not rewrite paid history. Group tracking start and family start dates cannot be casually edited after creation.
-- The UI uses an untyped backend boundary so it can integrate without modifying generated database types; domain state is typed. Generate/adopt your project's existing typed client when connecting it.
-- Current queries paginate all records for the selected group. For very large funds, introduce server-side monthly aggregates and report-range queries before loading years of history into the browser. Public discovery currently returns the first 100 matching groups; search/category filters narrow results.
+### Where to make it
 
-## Validation
+| To change | Look in |
+|---|---|
+| A screen | `src/pages/` |
+| Forms, dialogs, the welcome steps or the guided tour | `src/components/` |
+| Money, date, payment or report rules | `src/lib/domain.ts`, and the matching rule in the database |
+| Loading, saving or demo mode | `src/lib/store.tsx` |
+| Error messages | `src/components/ErrorState.tsx` |
+| Colours and styles | `src/neobrutal.css` |
+| API routes | `worker/index.ts` |
+| Uploads and downloads | `worker/files.ts` |
+| Outside services the site may contact | `public/_headers`. The browser blocks any that are not listed |
 
-`npm test` runs pure business-rule tests and an integration suite executing the **actual migration** in a local PostgreSQL WASM runtime (PGlite). Provider-owned auth/storage schemas and JWT helpers are stubbed; application SQL, RLS and grants are real. The integration suite covers protected defaults, negative savings, overdue order, duplicate payments, history protection, anonymous/private access, public join approval, notifications, member write denial, last-admin/self-removal protection, invitation expiry/revocation/reuse, file access, family archiving and annual reports.
+Text appears in both languages as `t('English', 'বাংলা')`. Add both.
 
-This does **not** replace verification against the connected Lovable Cloud project. Before using real funds, verify:
+### Change the database
 
-1. Signup confirmation, email/password login and configured Google OAuth redirects.
-2. Public request → admin approve/reject → requester notification and family assignment.
-3. Private invites before/after expiry, revoke, and second-use rejection.
-4. Admin payment/expense edits reflected in a separately signed-in member's browser via realtime.
-5. Actual Storage upload/download, MIME and size rejection, and cross-group access denial.
-6. Mobile layouts, keyboard navigation, Bengali rendering, print preview and actual PDF output.
+Never edit a migration that has already been applied. Add a new one:
 
-Live auth, realtime transport, storage service behavior and deployment cannot be verified without your Cloud connection. No claim of production deployment or complete security certification is made.
+1. Create the next numbered file in `nhost/`, such as `011_short_name.sql`. Use `010_optional_amounts.sql` as a pattern.
+2. Add its name to the list in `scripts/setup-neon.mjs`, so new databases get it too.
+3. Add a test in `src/lib/nhost-database.test.ts`. Tests use a temporary database, not yours.
+4. Apply it to the live database in Neon's SQL Editor, **without** the line `set local role postgres;`.
+5. Publish the matching app version straight after.
 
-### Local verification on 7 November 2026
+Apply the SQL before publishing an app version that needs it. If the change could remove or rewrite data, make a Neon branch first as a backup.
 
-- Production build and TypeScript check passed.
-- 35 automated tests passed, including database integration, location consent, navigation, prayer calculation and account validation tests.
-- `npm audit` reported zero known vulnerabilities after replacing vulnerable test dependencies.
-- Local development server returned HTTP 200.
-- Browser verification subsequently succeeded at desktop and mobile sizes. Checked the simplified dashboard, profile menu, files/photos, location-gated tools, account screen, Bengali and light/dark settings; checked pages had no horizontal page overflow. A clean reload produced no browser errors. Google sign-in and real Cloud end-to-end flows remain unverified.
+### Commands
 
-## Focused navigation and personal tools
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the website on port 5173 |
+| `npx wrangler dev` | Starts the API on port 8787 |
+| `npm test` | Runs the tests |
+| `npm run build` | Checks types and builds the website |
+| `npm run deploy` | Builds and publishes the live site |
 
-The main navigation covers Dashboard, Contributions, Expenses & additions, Our families, Files & photos, and Reports. Fund settings is available to admins. Documents and gallery share one Files & photos screen. Personal Groups, Settings, Tools & Emergency, and Account live in the profile menu; duplicate controls and decorative dashboard panels have been removed.
+## Publish
 
-Tools requests location only after the user presses the permission button. Prayer times and Qibla direction are calculated on the device; calculation method, madhab and time zone are configurable. Compass access requires a separate action and supported device sensors. Times and sensor headings are estimates, not a record of prayers performed.
+```powershell
+npm run deploy
+```
 
-Finding nearby services requires another explicit action: approximate coordinates are sent to the OpenStreetMap Overpass service. Results may be incomplete or outdated. Location coordinates stay in component memory, and clearing location removes the page's copy and results; revoking browser permission is handled in browser settings. Use HTTPS and apply the supplied hosting headers to enable permitted location/orientation features. Automated tests use synthetic coordinates and mocked network results; no real location or live nearby-service lookup was used during verification.
+This builds the app and publishes it to https://kollyanfund.pages.dev. If asked, sign in first with `npx wrangler login`.
 
-Account switching remembers email labels only; the app keeps one active Supabase session and asks for authentication when switching accounts. Add each site's exact `https://YOUR_SITE/?flow=recovery` URL (and the local equivalent when needed) to the project's auth redirect allowlist for password recovery. Verify recovery email delivery, password updates, Google OAuth and switching against the connected project. Demo mode does not simulate successful real account operations.
+Afterwards, open the site, sign in and check your change. To undo a bad version, open the `kollyanfund` project in the Cloudflare dashboard, go to **Deployments**, and roll back to an earlier one. This does not undo database changes.
 
-Experimental feed source is retained but is not exposed in navigation. A future feed should start with group-scoped photo posts and short captions. Social imports need actual provider authorization and supported APIs, with explicit per-post approval; there is no live automatic social reposting integration in this app.
+### Change a setting
+
+The live site keeps its own copy of these settings. Changing `.dev.vars` does not change the live site.
+
+| Setting | Value on the live site |
+|---|---|
+| `DATABASE_URL` | Neon connection string |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google Cloud |
+| `APP_ORIGIN` | `https://kollyanfund.pages.dev` |
+
+To change one, run this and paste the new value when asked. It takes effect at the next publish, so publish again afterwards.
+
+```powershell
+cd pages
+npx wrangler pages secret put DATABASE_URL
+cd ..
+npm run deploy
+```
+
+If you reset the Neon password, update `.dev.vars`, `.env.local` and the live site.
+
+## How the fund works
+
+### Roles
+
+| Role | Can do |
+|---|---|
+| Member | View the group's money, families, files and reports |
+| Admin | Everything a member can, plus manage fund settings, payments, expenses, families, files, invite codes, join requests and members |
+| Host | Everything an admin can, plus change roles, remove admins, hand over the host role and delete the group |
+
+The person who creates a group is its host. A group has exactly one host.
+
+### Rules worth knowing
+
+- **Joining:** use an invite code, or ask to join a public group. An admin then assigns the member to a family.
+- **Invite codes:** a group has one active code at a time. It expires, and an admin can replace or revoke it.
+- **Amounts:** a fixed contribution per family and a monthly target are both optional. The host or an admin can set or remove them in Fund settings. Without a fixed amount, each payment is recorded with what the family actually paid.
+- **Payments:** a family's earlier months must be paid before later ones, even without a fixed amount.
+- **Families:** archiving keeps the payment history. Deleting permanently removes the family with its payments and expenses. Reassign its members first in both cases.
+- **Files:** PDF, PNG, JPG, DOC and DOCX, up to 10 MB each. Files are not scanned for viruses.
+- **Reports:** monthly and yearly. **Save as PDF** opens the browser's print window. A yearly report unlocks once the year has ended and every due payment is complete.
+- **Updates:** data refreshes every 60 seconds while the page is open, and after each change.
+
+## Security and privacy
+
+- The database enforces access with row-level security. The API reads and changes fund data through one function, `kollyan_api`, which runs as the restricted `kollyan_member` role. Hiding a button in the website is never the only protection.
+- Sessions use an HttpOnly cookie, last 90 days and renew with use. The database stores only a hash of each session token.
+- The API checks group membership on every file download, and checks that an upload's contents match its file type.
+- The prayer times and Qibla tools ask for location only when the user presses the button, and calculate on the device. Searching for nearby places sends coordinates to two outside services, Overpass (OpenStreetMap) and Photon (Komoot).
+- Keep secrets in `.dev.vars`, `.env.local` or Cloudflare. Never put one in a `VITE_` variable, because those are visible to everyone who opens the site.
+- `backup/` contains real people's details. Git ignores it. Do not share it.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `http proxy error ... ECONNREFUSED 127.0.0.1:8787` | The API is not running or is still starting. Check terminal 1. |
+| `Port 5173 is already in use` | The website is already running in another terminal. The port is fixed because Google sign-in depends on it. |
+| `password authentication failed` | `DATABASE_URL` has an old password. Copy the whole string from Neon again. |
+| `Invalid URL` | `DATABASE_URL` is cut off. It must be one line, from `postgresql://` to the end. |
+| Google shows `redirect_uri_mismatch` | Add the exact address to the Google OAuth client. See [Google sign-in](#2-google-sign-in). |
+| Only some people can sign in | In Google Cloud, the app's publishing status may be **Testing**. Publish it. |
+| Every test file fails with `Cannot read properties of undefined (reading 'config')` | The terminal path starts with a lower-case `c:`. Run `cd` to the project with a capital `C:` and try again. |
+
+## Set up from scratch
+
+Only needed on a new computer, or for a new copy of the app.
+
+### 1. Your computer
+
+```powershell
+npm ci
+npm run build
+Copy-Item .env.example .dev.vars
+```
+
+Fill in your own values in `.dev.vars`. Git ignores that file. The API needs the `dist/` folder that `npm run build` creates.
+
+### 2. Google sign-in
+
+In Google Cloud, create an OAuth client of type **Web application**. Add both addresses under **Authorized redirect URIs**:
+
+```text
+http://127.0.0.1:5173/api/auth/callback/google
+https://kollyanfund.pages.dev/api/auth/callback/google
+```
+
+### 3. A new, empty database
+
+Skip this if you are using the existing database. Put the connection string in `.env.local` as `DATABASE_URL=...`, then run:
+
+```powershell
+node --env-file=.env.local scripts/setup-neon.mjs
+```
+
+The script stops without changing anything if the database already has app tables.
+
+### 4. A new Cloudflare account
+
+1. Sign in with `npx wrangler login`.
+2. Run `npx wrangler kv namespace create FILES`, and put the returned id in both `wrangler.jsonc` and `pages/wrangler.jsonc`.
+3. Choose a site name and put it in `pages/wrangler.jsonc`. Create the site with `npx wrangler pages project create YOUR_NAME --production-branch main`.
+4. Add the four settings from [Change a setting](#change-a-setting), then run `npm run deploy`.
+
+### Check a database or the API
+
+Both commands need existing data: a group with a host or admin, and one user who belongs to no group.
+
+```powershell
+# Only reads data.
+node --env-file=.env.local scripts/smoke-neon.mjs
+
+# Tests the running local API. Adds two temporary sign-in sessions and removes them afterwards.
+node --env-file=.env.local scripts/test-worker.mjs
+```
+
+## Older files
+
+These remain from earlier versions and are not needed to run the app:
+
+- `supabase/`: the original Supabase schema. One test still uses it.
+- `nhost/README.md`: notes from the Nhost version. The parts about fund features are still useful; the connection steps are not.
+- `nhost/metadata-operations.json`: Nhost permissions. One test still uses it.
+- `scripts/setup-nhost.mjs`, `scripts/update-*.mjs` and `scripts/backup-nhost.mjs`: work only with the old Nhost project.
+- `scripts/import-backup.mjs`, `migrate-neon-auth.mjs`, `migrate-files-kv.mjs` and `verify-schema.mjs`: moved the Nhost data to Neon and Cloudflare, and checked the result.
+
+## Credits
+
+The theme is adapted from [BoldKit](https://github.com/ANIBIT14/boldkit) (MIT, see [third-party/BoldKit-LICENSE.txt](third-party/BoldKit-LICENSE.txt)). Heading and loading animations use [ASCII Reveal](https://github.com/quanhoangindex/ascii-reveal).

@@ -6,14 +6,21 @@ import { useStore } from '../lib/store';
 import { addMonths, currentMonth, dateLabel, firstOverdue, maxAdvanceMonth, money, monthKey, monthLabel, monthsBetween, planCarryForwardPayments, safeUrl, today } from '../lib/domain';
 import type { Asset, Entry, Family, Payment } from '../lib/domain';
 
-export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: { family: Family; month: string; payment?: Payment; defaultPaidOn?: string; onClose: () => void }) {
+/** Amount slider settings; the fund's own fixed amount is marked when it has one. */
+const sliderMax = (fixed: number | null) => Math.max(10000, (fixed ?? 0) * 10);
+const sliderValue = (amount: string, fixed: number | null) => Math.min(Math.max(100, Math.round((Number(amount) || fixed || 100) / 100) * 100), sliderMax(fixed));
+const sliderMarks = (fixed: number | null) => [500, fixed ?? 1000, 2000, 5000, 10000].filter((v, i, a) => a.indexOf(v) === i).map(v => ({ value: v, label: v >= 2000 && v !== fixed ? `৳${v / 1000}k` : `৳${v.toLocaleString()}` }));
+
+export function PaymentForm({ family, month, payment, defaultPaidOn, defaultStatus, onClose }: { family: Family; month: string; payment?: Payment; defaultPaidOn?: string; defaultStatus?: Payment['status']; onClose: () => void }) {
   const { t, language, group, data, save, rpc } = useStore();
+  // Null when the fund has no fixed amount: families then pay what they choose.
+  const fixed = group!.contribution;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [amount, setAmount] = useState(String(payment?.amount ?? group!.contribution));
+  const [amount, setAmount] = useState(String(payment?.amount ?? fixed ?? ''));
   const [startMonth, setStartMonth] = useState(monthKey(month));
   const [endMonth, setEndMonth] = useState(monthKey(month));
-  const [status, setStatus] = useState<Payment['status']>(payment?.status || 'pending');
+  const [status, setStatus] = useState<Payment['status']>(payment?.status || defaultStatus || 'pending');
   const [carryForward, setCarryForward] = useState(false);
   const minMonth = family.start_month > group!.tracking_start ? family.start_month : group!.tracking_start;
   const maxMonth = family.archived_at ? monthKey(family.archived_at) : maxAdvanceMonth();
@@ -21,7 +28,7 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
   const rangeMonths = startMonth <= endMonth ? monthsBetween(startMonth, endMonth) : [];
   const numericAmount = Number(amount) || 0;
   const isSingleMonth = startMonth === endMonth;
-  const hasSurplus = isSingleMonth && numericAmount > group!.contribution;
+  const hasSurplus = fixed !== null && isSingleMonth && numericAmount > fixed;
   const familyExpenses = data.entries.filter(e => {
     if (e.group_id !== group!.id || e.kind !== 'expense' || e.family_id !== family.id) return false;
     if (e.occurred_on.slice(0, 7) === startMonth.slice(0, 7)) return true;
@@ -51,9 +58,9 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
     if (clamped > startMonth) setStatus('paid');
   };
   const applyExpenseDeduct = () => {
-    if (familyExpenseTotal <= 0) return;
-    if (familyExpenseTotal < group!.contribution) {
-      setAmount(String(Math.round((group!.contribution - familyExpenseTotal) * 100) / 100));
+    if (fixed === null || familyExpenseTotal <= 0) return;
+    if (familyExpenseTotal < fixed) {
+      setAmount(String(Math.round((fixed - familyExpenseTotal) * 100) / 100));
       setCarryForward(false);
       setStatus('paid');
     } else {
@@ -64,8 +71,8 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
     }
   };
   const applyExpenseCreditPlusContribution = () => {
-    if (familyExpenseTotal <= 0) return;
-    const combined = Math.round((group!.contribution + familyExpenseTotal) * 100) / 100;
+    if (fixed === null || familyExpenseTotal <= 0) return;
+    const combined = Math.round((fixed + familyExpenseTotal) * 100) / 100;
     setAmount(String(combined));
     setEndMonth(startMonth);
     setCarryForward(true);
@@ -78,7 +85,7 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
     const paidOn = String(values.get('paid_on') || today());
     try {
       if (startMonth > endMonth) throw new Error('DATE_RANGE');
-      if (isSingleMonth && chosenStatus === 'paid' && carryForward && numericAmount > group!.contribution) {
+      if (isSingleMonth && chosenStatus === 'paid' && carryForward && fixed !== null && numericAmount > fixed) {
         const planned = planCarryForwardPayments(family, group!, data.payments, {
           startMonth,
           totalAmount: numericAmount,
@@ -120,16 +127,16 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
           </div>
           <strong>{money(familyExpenseTotal, language)}</strong>
         </div>
-        <div className="quick-amounts">
+        {fixed !== null && <div className="quick-amounts">
           <Button type="button" variant="secondary" onClick={applyExpenseDeduct}>
-            {familyExpenseTotal < group!.contribution
-              ? `${t('Deduct expense', 'খরচ বাদ দিন')} (${money(group!.contribution - familyExpenseTotal, language)})`
+            {familyExpenseTotal < fixed
+              ? `${t('Deduct expense', 'খরচ বাদ দিন')} (${money(fixed - familyExpenseTotal, language)})`
               : `${t('Apply expense across months', 'খরচ মাসগুলোতে সমন্বয়')} (${money(familyExpenseTotal, language)})`}
           </Button>
           <Button type="button" variant="secondary" onClick={applyExpenseCreditPlusContribution}>
-            {`${t('৳1,000 + expense carry-forward', '৳১,০০০ + খরচ পরের মাসে যুক্ত')} (${money(group!.contribution + familyExpenseTotal, language)})`}
+            {`${t(`${money(fixed, 'en')} + expense carry-forward`, `${money(fixed, 'bn')} + খরচ পরের মাসে যুক্ত`)} (${money(fixed + familyExpenseTotal, language)})`}
           </Button>
-        </div>
+        </div>}
       </div>}
       <div className="form-grid">
         <Field label={t('From month', 'শুরুর মাস')}>
@@ -159,14 +166,14 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
       <Slider
         label={t('Slide amount', 'স্লাইড করে পরিমাণ বেছে নিন')}
         min={100}
-        max={Math.max(10000, group!.contribution * 10)}
+        max={sliderMax(fixed)}
         step={100}
-        value={Math.min(Math.max(100, Math.round((Number(amount) || group!.contribution) / 100) * 100), Math.max(10000, group!.contribution * 10))}
+        value={sliderValue(amount, fixed)}
         onValueChange={v => setAmount(String(v))}
         format={v => money(v, language)}
-        marks={[{ value: 500, label: '৳500' }, { value: group!.contribution, label: `৳${group!.contribution.toLocaleString()}` }, { value: 2000, label: '৳2k' }, { value: 5000, label: '৳5k' }, { value: 10000, label: '৳10k' }]}
+        marks={sliderMarks(fixed)}
       />
-      {hasSurplus && <div className="carry-forward-box">
+      {fixed !== null && hasSurplus && <div className="carry-forward-box">
         <label className="checkbox-label">
           <input
             type="checkbox"
@@ -176,7 +183,7 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
               if (e.target.checked) setStatus('paid');
             }}
           />
-          <span>{t(`Carry surplus over ${money(group!.contribution, language)} to following months`, `${money(group!.contribution, language)}-এর অতিরিক্ত অংশ পরের মাসগুলোতে যুক্ত করুন`)}</span>
+          <span>{t(`Carry surplus over ${money(fixed, language)} to following months`, `${money(fixed, language)}-এর অতিরিক্ত অংশ পরের মাসগুলোতে যুক্ত করুন`)}</span>
         </label>
         {carryForward && carryPreview.length > 0 && <div className="carry-forward-preview">
           {carryPreview.map(op => <span key={op.values.month} className="carry-pill">
@@ -184,7 +191,7 @@ export function PaymentForm({ family, month, payment, defaultPaidOn, onClose }: 
           </span>)}
         </div>}
       </div>}
-      <div className="quick-amounts">{[group!.contribution, 2000, 5000].filter((v, i, a) => a.indexOf(v) === i).map(v => <Button key={v} type="button" variant="secondary" onClick={() => setAmount(String(v))}>৳{v.toLocaleString()}</Button>)}</div>
+      <div className="quick-amounts">{[fixed ?? 500, 2000, 5000].filter((v, i, a) => a.indexOf(v) === i).map(v => <Button key={v} type="button" variant="secondary" onClick={() => setAmount(String(v))}>৳{v.toLocaleString()}</Button>)}</div>
       <div className="form-grid">
         <Field label={t('Payment date', 'পরিশোধের তারিখ')}><input name="paid_on" type="date" max={today()} defaultValue={payment?.paid_on || (defaultPaidOn && defaultPaidOn <= today() ? defaultPaidOn : today())} required/></Field>
         <Field label={t('Status', 'অবস্থা')}><select name="status" value={status} onChange={e => { const next = e.target.value as Payment['status']; setStatus(next); if (next === 'paid' && hasSurplus) setCarryForward(true); if (next === 'pending') setCarryForward(false); }}><option value="paid">{t('Paid', 'পরিশোধিত')}</option><option value="pending">{t('Pending', 'বকেয়া')}</option></select></Field>
@@ -202,7 +209,7 @@ export function BulkPaymentForm({ initialMonth, onClose }: { initialMonth: strin
   const [startMonth, setStartMonth] = useState(monthKey(initialMonth));
   const [endMonth, setEndMonth] = useState(monthKey(initialMonth));
   const [selectedIds, setSelectedIds] = useState<string[]>(() => activeFamilies.map(f => f.id));
-  const [amount, setAmount] = useState(String(group.contribution));
+  const [amount, setAmount] = useState(String(group.contribution ?? ''));
   const [status, setStatus] = useState<Payment['status']>('paid');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -280,12 +287,12 @@ export function BulkPaymentForm({ initialMonth, onClose }: { initialMonth: strin
           <Slider
             label={t('Amount slider', 'পরিমাণ স্লাইডার')}
             min={100}
-            max={Math.max(10000, group.contribution * 10)}
+            max={sliderMax(group.contribution)}
             step={100}
-            value={Math.min(Math.max(100, Math.round((Number(amount) || group.contribution) / 100) * 100), Math.max(10000, group.contribution * 10))}
+            value={sliderValue(amount, group.contribution)}
             onValueChange={v => setAmount(String(v))}
             format={v => money(v, language)}
-            marks={[{ value: 500, label: '৳500' }, { value: group.contribution, label: `৳${group.contribution.toLocaleString()}` }, { value: 2000, label: '৳2k' }, { value: 5000, label: '৳5k' }, { value: 10000, label: '৳10k' }]}
+            marks={sliderMarks(group.contribution)}
           />
           <Field label={t('Status', 'অবস্থা')}><select value={status} onChange={e => setStatus(e.target.value as Payment['status'])}><option value="paid">{t('Paid', 'পরিশোধিত')}</option><option value="pending">{t('Pending', 'বকেয়া')}</option></select></Field>
         </div>
@@ -322,6 +329,8 @@ export function BulkPaymentForm({ initialMonth, onClose }: { initialMonth: strin
 
 export function EntryForm({ kind, entry, familyId, defaultMonth, defaultDate, onClose }: { kind: Entry['kind']; entry?: Entry; familyId?: string; defaultMonth?: string; defaultDate?: string; onClose: () => void }) {
   const { t, language, group, data, save } = useStore();
+  // Null when the fund has no fixed amount: families then pay what they choose.
+  const fixed = group!.contribution;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [selectedEntryId, setSelectedEntryId] = useState(entry?.id || '');
@@ -368,10 +377,10 @@ export function EntryForm({ kind, entry, familyId, defaultMonth, defaultDate, on
 
   const selectedFamily = data.families.find(f => f.id === selectedFamilyId && f.group_id === group!.id);
   const numericAmount = Number(amount) || 0;
-  const totalForContribution = applyMode === 'credit_plus_payment'
-    ? Math.round((group!.contribution + numericAmount) * 100) / 100
-    : numericAmount < group!.contribution
-      ? Math.round((group!.contribution - numericAmount) * 100) / 100
+  const totalForContribution = fixed === null ? 0 : applyMode === 'credit_plus_payment'
+    ? Math.round((fixed + numericAmount) * 100) / 100
+    : numericAmount < fixed
+      ? Math.round((fixed - numericAmount) * 100) / 100
       : numericAmount;
 
   let plannedPreview: { id?: string; values: Omit<Payment, 'id'> }[] = [];
@@ -446,10 +455,10 @@ export function EntryForm({ kind, entry, familyId, defaultMonth, defaultDate, on
           <input name="date" type="date" max={today()} value={occurredOn} onChange={e => setOccurredOn(e.target.value)} required/>
         </Field>
       </div>
-      {kind === 'expense' && selectedFamily && <div className="carry-forward-box">
+      {fixed !== null && kind === 'expense' && selectedFamily && <div className="carry-forward-box">
         <label className="checkbox-label">
           <input type="checkbox" checked={applyToContribution} onChange={e => setApplyToContribution(e.target.checked)}/>
-          <span>{t('Adjust family contributions with this expense (carry > ৳1,000 to following months)', 'এই খরচ পরিবারের চাঁদার সাথে সমন্বয় করুন (৳১,০০০-এর বেশি হলে পরের মাসগুলোতে যুক্ত হবে)')}</span>
+          <span>{t(`Adjust family contributions with this expense (carry > ${money(fixed, 'en')} to following months)`, `এই খরচ পরিবারের চাঁদার সাথে সমন্বয় করুন (${money(fixed, 'bn')}-এর বেশি হলে পরের মাসগুলোতে যুক্ত হবে)`)}</span>
         </label>
         {applyToContribution && <>
           <div className="form-grid">
@@ -458,8 +467,8 @@ export function EntryForm({ kind, entry, familyId, defaultMonth, defaultDate, on
             </Field>
             <Field label={t('Adjustment mode', 'সমন্বয়ের ধরন')}>
               <select aria-label={t('Adjustment mode', 'সমন্বয়ের ধরন')} value={applyMode} onChange={e => setApplyMode(e.target.value as 'deduct' | 'credit_plus_payment')}>
-                <option value="deduct">{numericAmount < group!.contribution ? t('Paid 1,000 − expense', 'পরিশোধ ১,০০০ − খরচ') : t('Apply expense across months', 'খরচ মাসগুলোতে সমন্বয়')}</option>
-                <option value="credit_plus_payment">{t('Paid 1,000 + expense credit (carry forward)', '১,০০০ + খরচ পরের মাসে যুক্ত')}</option>
+                <option value="deduct">{numericAmount < fixed ? t(`Paid ${money(fixed, 'en')} − expense`, `পরিশোধ ${money(fixed, 'bn')} − খরচ`) : t('Apply expense across months', 'খরচ মাসগুলোতে সমন্বয়')}</option>
+                <option value="credit_plus_payment">{t(`Paid ${money(fixed, 'en')} + expense credit (carry forward)`, `${money(fixed, 'bn')} + খরচ পরের মাসে যুক্ত`)}</option>
               </select>
             </Field>
           </div>

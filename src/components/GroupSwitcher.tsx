@@ -12,7 +12,7 @@ export function GroupSwitcher({ groups, onSelect, onDiscover }: { groups: Group[
   const current = group?.name || t('Choose a group', 'গ্রুপ নির্বাচন');
   return <Dropdown.Root>
     <Dropdown.Trigger asChild>
-      <button type="button" className="group-selector group-switcher-trigger" aria-label={`${t('Selected group', 'নির্বাচিত গ্রুপ')}: ${current}`}>
+      <button type="button" data-tour="group-switcher" className="group-selector group-switcher-trigger" aria-label={`${t('Selected group', 'নির্বাচিত গ্রুপ')}: ${current}`}>
         <span className="group-home"><House size={18}/></span>
         <span className="group-switcher-copy">
           <span className="group-switcher-label">{t('YOUR FAMILY GROUP', 'আপনার পারিবারিক গ্রুপ')}</span>
@@ -29,7 +29,7 @@ export function GroupSwitcher({ groups, onSelect, onDiscover }: { groups: Group[
             <span className="group-switcher-monogram" aria-hidden="true">{initials(g.name)}</span>
             <span className="group-switcher-item-copy">
               <strong>{g.name}</strong>
-              <small>{roleOf(g.id) === 'admin' ? t('Admin', 'অ্যাডমিন') : t('Member', 'সদস্য')} · {g.is_public ? t('Public', 'পাবলিক') : t('Private', 'প্রাইভেট')}</small>
+              <small>{roleOf(g.id) === 'host' ? t('Host', 'হোস্ট') : roleOf(g.id) === 'admin' ? t('Admin', 'অ্যাডমিন') : t('Member', 'সদস্য')} · {g.is_public ? t('Public', 'পাবলিক') : t('Private', 'প্রাইভেট')}</small>
             </span>
             <Dropdown.ItemIndicator className="group-switcher-check"><Check size={16} strokeWidth={2.5}/></Dropdown.ItemIndicator>
           </Dropdown.RadioItem>)}

@@ -9,3 +9,8 @@ test-results/
 *.tsbuildinfo
 
 .nhost-metadata-backup.local.json
+
+# Local data backups contain real people's details
+backup/
+.dev.vars
+.wrangler/

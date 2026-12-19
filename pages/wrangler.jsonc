@@ -1,0 +1,11 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // The public site, https://kollyanfund.pages.dev (Cloudflare Pages). Publish it with: npm run deploy
+  // The wrangler.jsonc in the project folder is for running the API locally.
+  "name": "kollyanfund",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2025-09-01",
+  "kv_namespaces": [{ "binding": "FILES", "id": "62e9456907e64bada3f8b9b042820384" }]
+  // Secrets (never in this file): DATABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, APP_ORIGIN.
+  // Set one from this folder with: npx wrangler pages secret put NAME. It takes effect at the next publish.
+}
