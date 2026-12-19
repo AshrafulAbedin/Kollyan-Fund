@@ -219,6 +219,22 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
   .dashboard-grid { grid-template-columns: 1fr; }
   .balance-stamp { opacity: .22; }
 }
+/* Contribution rows become cards once the full table no longer fits beside the sidebar (tablets and phones). */
+@media (max-width: 900px) {
+  .contributions-panel .table-wrap { overflow: visible; padding: 14px; }
+  .contributions-panel table { display: block; width: 100%; }
+  .contributions-panel tbody { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; width: 100%; }
+  .contributions-panel thead { display: none; }
+  .contributions-panel tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; }
+  .contributions-panel tbody td { display: block; padding: 0; border: 0; min-width: 0; }
+  .contributions-panel tbody td[colspan] { grid-column: 1 / -1; }
+  .contributions-panel .family-identity { grid-column: 1 / -1; }
+  .contributions-panel td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 10px; font-weight: 500; margin-bottom: 3px; }
+  .contributions-panel .family-actions { justify-self: end; }
+  .contributions-panel .family-actions .button-group { gap: 3px; flex-wrap: nowrap; }
+  .contributions-panel .family-actions .icon-button { min-width: 30px; min-height: 32px; }
+  .contributions-panel .payment-status-cell { align-self: center; }
+}
 @media (max-width: 760px) {
   .main-content { padding: 24px 17px 40px; }
   h1 { font-size: 28px; letter-spacing: -.8px; }
@@ -243,17 +259,6 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
   .stat-number { font-size: 29px; }
   .stats-grid .stat-top { font-size: 11px; }
   .stats-grid { gap: 14px; }
-  .contributions-panel .table-wrap { overflow: visible; padding: 0 14px 14px; }
-  .contributions-panel table, .contributions-panel tbody { display: block; width: 100%; }
-  .contributions-panel thead { display: none; }
-  .contributions-panel tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  .contributions-panel tbody td { display: block; padding: 0; border: 0; min-width: 0; }
-  .contributions-panel .family-identity { grid-column: 1 / -1; }
-  .contributions-panel td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 10px; font-weight: 500; margin-bottom: 3px; }
-  .contributions-panel .family-actions { justify-self: end; }
-  .contributions-panel .family-actions .button-group { gap: 3px; }
-  .contributions-panel .family-actions .icon-button { min-width: 30px; min-height: 32px; }
-  .contributions-panel .payment-status-cell { align-self: center; }
   .family-monogram { margin-right: 9px; }
   .family-identity > div { max-width: calc(100% - 47px); font-size: 13px; }
   .dashboard-heading .button { margin-top: 0; }
@@ -414,3 +419,48 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
 .segmented.animated-tabs .tab-hover { background: var(--surface); outline: 1.5px solid var(--line); }
 .segmented.animated-tabs .tab-active { background: var(--primary); box-shadow: 2px 2px 0 var(--border); }
 .segmented.animated-tabs .tab-label { position: relative; display: inline-flex; align-items: center; }
+
+/* Sign-in page on phones: the lime panel sits on top and the sign-in card overlaps its edge. */
+@media (max-width: 760px) and (min-height: 501px), (max-width: 559px) {
+  .auth-page { display: flex; flex-direction: column; }
+  .auth-aside { display: flex; justify-content: flex-start; padding: 20px 24px 62px; border-right: 0; border-bottom: 3px solid var(--border); }
+  .auth-aside .brand { position: static; }
+  .auth-aside h1 { max-width: 430px; font-size: clamp(23px, 7vw, 32px); line-height: 1.25; text-wrap: balance; }
+  .auth-aside p { max-width: 430px; margin-top: 8px; }
+  .auth-aside .auth-trust-line { display: none; }
+  .auth-hero-art { width: min(68vw, 320px); margin: 6px auto 10px; opacity: .55; }
+  .auth-main { position: relative; z-index: 1; flex: 1; min-height: 0; align-items: flex-start; padding: 0 22px 36px; background: var(--background); }
+  .auth-form { max-width: 430px; margin-top: -38px; gap: 18px; box-shadow: 6px 6px 0 var(--border); }
+  .auth-form > .text-button { margin-bottom: 0; }
+  .auth-form h2 { margin-bottom: 8px; font-size: clamp(21px, 6.6vw, 28px); }
+  .auth-form p { font-size: 13px; }
+  .auth-form > .button { min-height: 48px; font-size: 15px; }
+  /* These buttons sit on the lime panel here, so they need dark ink in both themes. */
+  .auth-utilities { position: absolute; }
+  .auth-utilities .button, .auth-utilities .icon-button { color: var(--neo-ink); }
+  .auth-utilities .button:hover, .auth-utilities .icon-button:hover { background: rgb(37 43 55 / 12%); }
+}
+/* Short phones: leave out the extra line so the Google button stays on screen. */
+@media (max-width: 559px) and (max-height: 700px) {
+  .auth-aside p { display: none; }
+  .auth-hero-art { width: min(50vw, 190px); }
+}
+/* Narrowest phones: a smaller name keeps clear of the language button. */
+@media (max-width: 359px) {
+  .auth-aside .brand { gap: 8px; font-size: 18px; }
+  .auth-aside .brand-mark { width: 36px; height: 36px; }
+}
+/* Phones held sideways: both halves side by side, small enough to fit without scrolling. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .auth-page { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .auth-aside { display: flex; padding: 18px 24px; }
+  .auth-aside .brand { position: static; }
+  .auth-aside h1 { font-size: 21px; line-height: 1.25; }
+  .auth-aside p, .auth-aside .auth-trust-line { display: none; }
+  .auth-hero-art { width: min(100%, 220px); margin: 4px 0 8px; opacity: .55; }
+  .auth-main { min-height: 100dvh; padding: 54px 24px 18px; }
+  .auth-form { gap: 10px; padding: 14px 20px; box-shadow: 6px 6px 0 var(--border); }
+  .auth-form > .text-button { margin-bottom: 0; }
+  .auth-form h2 { margin-bottom: 4px; font-size: 22px; }
+  .auth-utilities { top: 8px; }
+}

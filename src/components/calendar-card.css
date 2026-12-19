@@ -611,9 +611,10 @@
 
 @media (max-width: 1080px) {
   .contributions-calendar-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .contributions-calendar-col {
+    min-width: 0;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     padding: 16px;
