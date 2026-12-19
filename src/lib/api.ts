@@ -94,6 +94,16 @@ export async function fundRequest<T = unknown>(operation: string, payload: Recor
   return (await response.json() as { result: T }).result;
 }
 
+export type MemberIdentity = { id: string; name: string; email: string | null };
+
+/** Names and emails of a group's members and of people asking to join; admins and the host only. */
+export async function fetchMembers(groupId: string): Promise<MemberIdentity[]> {
+  if (!live) throw new Error('NOT_CONNECTED');
+  const response = await fetch(`/api/members?${new URLSearchParams({ group: groupId })}`, { credentials: 'same-origin', headers: { accept: 'application/json' } });
+  await check(response);
+  return (await response.json() as { members: MemberIdentity[] }).members;
+}
+
 /** Stores the file and creates its asset row in one request; admins only. */
 export async function uploadAsset(file: File, groupId: string, kind: 'document' | 'gallery', title: string) {
   if (!live) throw new Error('NOT_CONNECTED');

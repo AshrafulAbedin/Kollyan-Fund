@@ -1,6 +1,7 @@
 import { neon } from '@neondatabase/serverless';
 import { currentUser, finishGoogle, signOut, startGoogle } from './auth';
 import { deleteFiles, downloadFile, filesToDelete, uploadFile } from './files';
+import { listMembers } from './members';
 import { appOrigin, databaseError, hasuraSession, json, type Env } from './env';
 
 const OPERATIONS = new Set(['read', 'insert', 'update', 'delete', 'rpc']);
@@ -44,6 +45,13 @@ async function files(request: Request, env: Env, pathname: string) {
   return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
 }
 
+async function members(request: Request, env: Env) {
+  if (request.method !== 'GET') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+  const found = await currentUser(request, env);
+  if (!found) return json({ error: 'AUTH_REQUIRED' }, 401);
+  return listMembers(request, env, found.user);
+}
+
 async function session(request: Request, env: Env) {
   const found = await currentUser(request, env);
   if (!found) return json({ user: null });
@@ -57,6 +65,7 @@ export default {
     try {
       if (pathname === '/api/fund') return await fund(request, env);
       if (pathname === '/api/files' || pathname.startsWith('/api/files/')) return await files(request, env, pathname);
+      if (pathname === '/api/members') return await members(request, env);
       if (pathname === '/api/auth/session' && request.method === 'GET') return await session(request, env);
       if (pathname === '/api/auth/google' && request.method === 'GET') return await startGoogle(request, env);
       if (pathname === '/api/auth/callback/google' && request.method === 'GET') return await finishGoogle(request, env);

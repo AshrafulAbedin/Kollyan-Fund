@@ -167,6 +167,8 @@ If you reset the Neon password, update `.dev.vars`, `.env.local` and the live si
 
 The person who creates a group is its host. A group has exactly one host.
 
+In Fund settings, the host and admins see each member's Google name and email, and the email of anyone asking to join. Ordinary members don't.
+
 ### Rules worth knowing
 
 - **Joining:** use an invite code, or ask to join a public group. An admin then assigns the member to a family.
