@@ -178,6 +178,7 @@ In Fund settings, the host and admins see each member's Google name and email, a
 - **Families:** archiving keeps the payment history. Deleting permanently removes the family with its payments and expenses. Reassign its members first in both cases.
 - **Files:** PDF, PNG, JPG, DOC and DOCX, up to 10 MB each. Files are not scanned for viruses.
 - **Reports:** monthly and yearly. **Save as PDF** opens the browser's print window. A yearly report unlocks once the year has ended and every due payment is complete.
+- **Notifications:** the bell tells the host and admins when someone asks to join or joins. It tells a member when their family or role changes, when they are removed, and when a contribution or expense for their family is recorded or changed. Nobody is notified about their own action, or about expenses for the whole fund.
 - **Updates:** data refreshes every 60 seconds while the page is open, and after each change.
 
 ## Security and privacy

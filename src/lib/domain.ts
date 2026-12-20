@@ -22,7 +22,9 @@ export function randomInviteCode(taken: Iterable<string>) {
   for (;;) { crypto.getRandomValues(bytes); const code = Array.from(bytes, b => INVITE_ALPHABET[b % 32]).join(''); if (/[0-9]/.test(code) && /[A-Z]/.test(code) && !used.has(code)) return code; }
 }
 export const isActiveInvitation = (i: Invitation, now = Date.now()) => !i.revoked_at && new Date(i.expires_at).getTime() > now;
-export type Notice = { id: string; user_id: string; group_id: string; kind: string; is_read: boolean; created_at: string };
+/** Names and amounts as they were when the notification was made. Which ones are present depends on its kind. */
+export type NoticeData = { group?: string; family?: string; family_id?: string; person?: string; role?: Membership['role']; purpose?: string; amount?: number; month?: string; last_month?: string };
+export type Notice = { id: string; user_id: string; group_id: string; kind: string; is_read: boolean; created_at: string; data?: NoticeData };
 export type FundData = { groups: Group[]; memberships: Membership[]; families: Family[]; payments: Payment[]; entries: Entry[]; assets: Asset[]; requests: JoinRequest[]; invitations: Invitation[]; notifications: Notice[] };
 export const emptyData = (): FundData => ({ groups: [], memberships: [], families: [], payments: [], entries: [], assets: [], requests: [], invitations: [], notifications: [] });
 export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });

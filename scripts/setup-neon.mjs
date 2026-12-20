@@ -20,7 +20,7 @@ const adapt = sql => sql
   // ALTER ... OWNER needs the current role to be a member of the new owner on Neon.
   .replace(/alter function public\.kollyan_api\(text,jsonb,json\) owner to kollyan_member;/, 'grant kollyan_member to current_user; $&');
 
-const steps = ['neon/000_auth.sql', ...['001_kollyan', '002_api', '003_family_expenses', '004_delete_family', '005_payment_range', '006_delete_group', '007_group_location', '008_invite_codes', '009_host_role', '010_optional_amounts'].map(n => `nhost/${n}.sql`), 'neon/001_sessions.sql'];
+const steps = ['neon/000_auth.sql', ...['001_kollyan', '002_api', '003_family_expenses', '004_delete_family', '005_payment_range', '006_delete_group', '007_group_location', '008_invite_codes', '009_host_role', '010_optional_amounts', '011_notifications'].map(n => `nhost/${n}.sql`), 'neon/001_sessions.sql'];
 for (const step of steps) {
   try { await client.query(adapt(await read(step))); console.log(`applied ${step}`); }
   catch (error) { await client.query('rollback').catch(() => {}); await client.end(); throw new Error(`${step} failed: ${error.message}`); }

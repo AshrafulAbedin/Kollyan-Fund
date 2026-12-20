@@ -33,6 +33,9 @@ try {
   // Historical payments were already validated when recorded; ordering checks would reject a bulk load.
   await client.query('alter table public.payments disable trigger user');
   await client.query('alter table public.feed_posts disable trigger user');
+  // Nobody should be notified about restored history.
+  await client.query('alter table public.memberships disable trigger user');
+  await client.query('alter table public.entries disable trigger user');
   const users = (await load('auth.users')).map(u => ({ id: u.id, email: u.email, email_verified: u.email_verified, display_name: u.display_name || '', avatar_url: u.avatar_url || '', disabled: u.disabled, created_at: u.created_at, updated_at: u.updated_at }));
   const imported = { 'auth.users': await insert('auth.users', users) };
   for (const table of ORDER) imported[table] = await insert(table, await load(table));
@@ -43,6 +46,8 @@ try {
       order by group_id, id)`);
   await client.query('alter table public.payments enable trigger user');
   await client.query('alter table public.feed_posts enable trigger user');
+  await client.query('alter table public.memberships enable trigger user');
+  await client.query('alter table public.entries enable trigger user');
 
   const mismatches = [];
   for (const table of Object.keys(imported)) {
