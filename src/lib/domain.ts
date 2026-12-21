@@ -16,11 +16,6 @@ export const INVITE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const INVITE_TIME_FRAMES = [60, 1440, 10080] as const;
 /** Shows an 8-character code as XXXX-XXXX. Older hexadecimal codes are shown unchanged. */
 export function formatInviteCode(code: string) { return /^[2-9A-Z]{8}$/.test(code) ? `${code.slice(0, 4)}-${code.slice(4)}` : code; }
-/** Demo-only generator; live codes are generated and registered by the database. */
-export function randomInviteCode(taken: Iterable<string>) {
-  const used = new Set(taken); const bytes = new Uint8Array(8);
-  for (;;) { crypto.getRandomValues(bytes); const code = Array.from(bytes, b => INVITE_ALPHABET[b % 32]).join(''); if (/[0-9]/.test(code) && /[A-Z]/.test(code) && !used.has(code)) return code; }
-}
 export const isActiveInvitation = (i: Invitation, now = Date.now()) => !i.revoked_at && new Date(i.expires_at).getTime() > now;
 /** Names and amounts as they were when the notification was made. Which ones are present depends on its kind. */
 export type NoticeData = { group?: string; family?: string; family_id?: string; person?: string; role?: Membership['role']; purpose?: string; amount?: number; month?: string; last_month?: string };

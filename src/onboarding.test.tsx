@@ -3,18 +3,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreProvider } from './lib/store';
-import { createDemo, DEMO_USER, readDemo, saveDemo } from './lib/demo';
+import { readFund, resetFund, sampleFund, TEST_GROUP, TEST_USER } from './test/fakeFund';
 import { readInvite, tourKey } from './components/Onboarding';
 import { describeError } from './components/ErrorState';
 import App from './App';
 
-vi.mock('./lib/api', async original => ({ ...await original<typeof import('./lib/api')>(), live: false }));
+vi.mock('./lib/api', async original => ({ ...await original<typeof import('./lib/api')>(), ...(await import('./test/fakeFund')).fakeApi }));
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(<QueryClientProvider client={client}><StoreProvider><App/></StoreProvider></QueryClientProvider>);
 }
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('kollyan-demo', 'true');
+  localStorage.clear(); sessionStorage.clear(); resetFund();
   Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }) });
   window.scrollTo = vi.fn();
   // jsdom has no layout: give every element a box so the tour can spotlight it.
@@ -49,7 +49,11 @@ describe('describeError', () => {
 });
 
 describe('first run', () => {
-  beforeEach(() => { const data = createDemo(); data.memberships = []; saveDemo(data); });
+  const invitation = { id: 'i1', group_id: TEST_GROUP, code: 'ABCD2345', expires_at: '2999-01-01T00:00:00.000Z', revoked_at: null };
+  beforeEach(() => {
+    const data = sampleFund(); data.memberships = []; data.invitations = [invitation];
+    resetFund(data, { publicGroups: [{ id: 'p1', name: 'Mirpur Residents', description: '', category: 'Residential' }, { id: 'p2', name: 'Uttara Sports Club', description: '', category: 'Sports' }] });
+  });
 
   it('hides the workspace until the user creates a community, then runs the interactive tour', async () => {
     mount();
@@ -57,7 +61,7 @@ describe('first run', () => {
     expect(screen.queryByRole('navigation', { name: 'Main navigation' })).toBeNull();
     expect(screen.queryByText('Choose a group')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /Start a new community/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create community' }));
     fireEvent.change(await screen.findByLabelText('Community name'), { target: { value: 'Green Valley' } });
     expect(screen.getByLabelText('Live preview').textContent).toContain('GV');
     fireEvent.click(screen.getByRole('button', { name: /Continue/ }));
@@ -66,7 +70,7 @@ describe('first run', () => {
     fireEvent.click(screen.getByRole('button', { name: /Create my community/ }));
 
     await screen.findByRole('dialog', { name: 'You’re in Green Valley!' });
-    expect(readDemo().groups.find(g => g.name === 'Green Valley')).toMatchObject({ category: 'Residential', is_public: true, contribution: null, monthly_target: null });
+    expect(readFund().groups.find(g => g.name === 'Green Valley')).toMatchObject({ category: 'Residential', is_public: true, contribution: null, monthly_target: null });
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: /Show me around/ }));
@@ -84,14 +88,42 @@ describe('first run', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Skip tour/ }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(localStorage.getItem(tourKey(DEMO_USER))).toBe('done');
+    expect(localStorage.getItem(tourKey(TEST_USER))).toBe('done');
   }, 20_000);
 
-  it('opens the invite step straight away when the user arrives from an invite link', async () => {
+  it('fills in the code from an invite link, puts that card first and joins with one press', async () => {
     sessionStorage.setItem('kollyan-pending-invite', 'abcd2345');
     mount();
     expect((await screen.findByLabelText('Invite code or link') as HTMLInputElement).value).toBe('ABCD-2345');
     expect(screen.getByText('Looks good. Press Join to get in.')).toBeTruthy();
+    expect(screen.getAllByRole('article')[0].textContent).toContain('I have a code or link');
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    await screen.findByRole('dialog', { name: 'You’re in Shamsul Haq Mollah Bari!' });
+    expect(sessionStorage.getItem('kollyan-pending-invite')).toBeNull();
+    expect(readFund().memberships).toMatchObject([{ user_id: TEST_USER, group_id: TEST_GROUP, role: 'member' }]);
+  });
+
+  it('checks a typed code before sending it, and explains a code the server refuses', async () => {
+    mount();
+    const code = await screen.findByLabelText('Invite code or link'); const join = screen.getByRole('button', { name: 'Join' });
+    fireEvent.change(code, { target: { value: 'ABC' } }); fireEvent.click(join);
+    expect(screen.getByText(/Invite codes are 8 characters/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(code, { target: { value: 'WXYZ6789' } }); fireEvent.click(join);
+    expect((await screen.findByRole('alert')).textContent).toContain('That code didn’t work');
+    expect(localStorage.getItem(tourKey(TEST_USER))).toBeNull();
+    expect(readFund().memberships).toHaveLength(0);
+  });
+
+  it('carries the search from the card to the public communities list', async () => {
+    mount();
+    fireEvent.change(await screen.findByLabelText('Search by name'), { target: { value: 'mirpur' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Browse' }));
+    expect((await screen.findByLabelText('Search public groups') as HTMLInputElement).value).toBe('mirpur');
+    expect(await screen.findByText('Mirpur Residents')).toBeTruthy();
+    expect(screen.queryByText('Uttara Sports Club')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a different way' }));
+    expect(await screen.findByRole('heading', { name: 'How would you like to begin?' })).toBeTruthy();
   });
 });
 

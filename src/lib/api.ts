@@ -1,8 +1,6 @@
 // The app's only connection to its backend: the Cloudflare Worker under /api (Neon Postgres + Workers KV).
 // The session is an HttpOnly cookie the Worker sets after Google sign-in, so no token ever reaches this code.
 
-/** False only in tests and demo-only builds (VITE_DEMO_ONLY=true): the app then runs as the local demo. */
-export const live = import.meta.env.VITE_DEMO_ONLY !== 'true';
 export type AppUser = { id: string; email?: string; displayName?: string; avatarUrl?: string };
 
 /** Fired when the server says the session has ended, so the app can return to sign-in. */
@@ -29,7 +27,6 @@ const AUTH_ERRORS: Record<string, string> = {
 
 /** Leaves for Google's account picker; the Worker brings the person back signed in. */
 export async function signInGoogle(email?: string) {
-  if (!live) throw new Error('NOT_CONNECTED');
   const origin = isLocalLoopback() ? LOCAL_AUTH_ORIGIN : location.origin;
   const target = new URL('/api/auth/google', origin);
   if (email) target.searchParams.set('login_hint', email);
@@ -46,7 +43,6 @@ export async function initializeAuth(): Promise<AppUser | null> {
     location.replace(target.toString());
     return new Promise(() => {}); // The page is leaving.
   }
-  if (!live) return null;
   const url = new URL(location.href);
   const failure = url.searchParams.get('auth_error');
   if (failure) {
@@ -57,12 +53,10 @@ export async function initializeAuth(): Promise<AppUser | null> {
   const response = await fetch('/api/auth/session', { credentials: 'same-origin', headers: { accept: 'application/json' } });
   if (!response.ok) throw new Error(await errorCode(response));
   const { user } = await response.json() as { user: AppUser | null };
-  if (user) sessionStorage.removeItem('kollyan-demo');
   return user;
 }
 
 export async function signOut() {
-  if (!live) return;
   try { await fetch('/api/auth/signout', { method: 'POST', credentials: 'same-origin' }); }
   finally { location.assign('/'); }
 }
@@ -84,7 +78,6 @@ async function check(response: Response) {
 
 /** One call to the database gateway (kollyan_api): read, insert, update, delete or rpc. */
 export async function fundRequest<T = unknown>(operation: string, payload: Record<string, unknown> = {}): Promise<T> {
-  if (!live) throw new Error('NOT_CONNECTED');
   const response = await fetch('/api/fund', {
     method: 'POST', credentials: 'same-origin',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
@@ -98,7 +91,6 @@ export type MemberIdentity = { id: string; name: string; email: string | null };
 
 /** Names and emails of a group's members and of people asking to join; admins and the host only. */
 export async function fetchMembers(groupId: string): Promise<MemberIdentity[]> {
-  if (!live) throw new Error('NOT_CONNECTED');
   const response = await fetch(`/api/members?${new URLSearchParams({ group: groupId })}`, { credentials: 'same-origin', headers: { accept: 'application/json' } });
   await check(response);
   return (await response.json() as { members: MemberIdentity[] }).members;
@@ -106,7 +98,6 @@ export async function fetchMembers(groupId: string): Promise<MemberIdentity[]> {
 
 /** Stores the file and creates its asset row in one request; admins only. */
 export async function uploadAsset(file: File, groupId: string, kind: 'document' | 'gallery', title: string) {
-  if (!live) throw new Error('NOT_CONNECTED');
   const query = new URLSearchParams({ group: groupId, kind, title, name: file.name });
   const response = await fetch(`/api/files?${query}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': file.type }, body: file });
   await check(response);

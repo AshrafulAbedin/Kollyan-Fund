@@ -2,9 +2,9 @@ import * as Dropdown from '@radix-ui/react-dropdown-menu';
 import { ChevronRight, Compass, Route, Settings2, UserRound, Users } from 'lucide-react';
 import { useStore } from '../lib/store';
 
-export function ProfileMenu({ navigate, onTour }: { navigate: (page: string) => void; onTour?: () => void }) {
-  const { t, demo, user } = useStore();
-  const initials = demo ? 'D' : user?.email?.slice(0, 1).toUpperCase() || 'K';
+export function ProfileMenu({ navigate, onTour, showName }: { navigate: (page: string) => void; onTour?: () => void; showName?: boolean }) {
+  const { t, user } = useStore();
+  const initials = user?.email?.slice(0, 1).toUpperCase() || 'K';
   const items = [
     { id: 'discover', label: t('My groups', 'আমার গ্রুপ'), description: t('Your people & shared funds', 'আপনার মানুষ ও যৌথ তহবিল'), icon: Users },
     { id: 'preferences', label: t('Settings', 'সেটিংস'), description: t('Language, appearance & prayer preferences', 'ভাষা, থিম ও নামাজের পছন্দ'), icon: Settings2 },
@@ -13,11 +13,11 @@ export function ProfileMenu({ navigate, onTour }: { navigate: (page: string) => 
   ];
   return <Dropdown.Root>
     <Dropdown.Trigger asChild>
-      <button data-tour="profile" className="topbar-avatar profile-trigger" aria-label={t('Open profile menu', 'প্রোফাইল মেনু খুলুন')} title={t('Your profile', 'আপনার প্রোফাইল')}>{initials}</button>
+      <button data-tour="profile" className={`topbar-avatar profile-trigger ${showName ? 'profile-trigger-named' : ''}`} aria-label={t('Open profile menu', 'প্রোফাইল মেনু খুলুন')} title={t('Your profile', 'আপনার প্রোফাইল')}><span className="profile-trigger-initial">{initials}</span>{showName && <span className="profile-trigger-name">{user?.displayName || user?.email?.split('@')[0]}</span>}</button>
     </Dropdown.Trigger>
     <Dropdown.Portal>
       <Dropdown.Content className="profile-menu" side="bottom" align="end" sideOffset={10} collisionPadding={12}>
-        <Dropdown.Label className="profile-menu-heading"><span className="avatar">{initials}</span><span><strong>{demo ? t('Demo account', 'ডেমো অ্যাকাউন্ট') : user?.email?.split('@')[0]}</strong><small>{demo ? t('Explore your personal space', 'আপনার ব্যক্তিগত জায়গা দেখুন') : user?.email}</small></span></Dropdown.Label>
+        <Dropdown.Label className="profile-menu-heading"><span className="avatar">{initials}</span><span><strong>{user?.email?.split('@')[0]}</strong><small>{user?.email}</small></span></Dropdown.Label>
         <Dropdown.Separator className="profile-menu-separator"/>
         {items.map(item => <Dropdown.Item className="profile-menu-item" key={item.id} onSelect={() => navigate(item.id)}>
           <span className="profile-menu-icon"><item.icon size={19}/></span>

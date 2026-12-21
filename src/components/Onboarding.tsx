@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowLeft, ArrowRight, Briefcase, Building2, Check, ClipboardPaste, Compass, Crown, Globe2, Hourglass, House, KeyRound, Landmark, Link2, LockKeyhole, Plus, Search, Sparkles, Trophy, Users, X } from 'lucide-react';
-import { fundRequest } from '../lib/api';
+import { ArrowLeft, ArrowRight, Briefcase, Building2, Check, ChevronDown, Compass, Crown, Globe2, Hourglass, House, KeyRound, Landmark, LockKeyhole, Plus, ReceiptText, Search, ShieldCheck, Sparkles, Trophy, UserCheck, Users, X } from 'lucide-react';
+import { fundRequest, signOut } from '../lib/api';
 import { useStore } from '../lib/store';
 import { categories, currentMonth } from '../lib/domain';
 import type { Category } from '../lib/domain';
@@ -16,7 +16,7 @@ export const tourKey = (userId: string) => `kollyan-tour:${userId}`;
 /** localStorage key holding the name of a public group the user asked to join. */
 export const requestKey = (userId: string) => `kollyan-pending-request:${userId}`;
 
-type Path = 'create' | 'join' | 'browse';
+type Path = 'create' | 'browse';
 const categoryIcon: Record<Category, LucideIcon> = { Residential: Building2, Office: Briefcase, Sports: Trophy, Club: Users, Religion: Landmark, Other: Sparkles };
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 const panelMotion = { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -10 }, transition: { duration: .22, ease: [.22, 1, .3, 1] as const } };
@@ -32,55 +32,127 @@ export function readInvite(value: string) {
 
 /** First-run screen for a signed-in user who doesn't belong to any community yet. */
 export function Onboarding({ navigate }: { navigate: (page: string) => void }) {
-  const { t, userId } = useStore();
-  const invite = new URLSearchParams(location.search).get('invite') || sessionStorage.getItem('kollyan-pending-invite') || '';
-  const [path, setPath] = useState<Path | null>(invite ? 'join' : null);
+  const { t, userId, language, setLanguage } = useStore();
+  const [invite] = useState(() => new URLSearchParams(location.search).get('invite') || sessionStorage.getItem('kollyan-pending-invite') || '');
+  const [path, setPath] = useState<Path | null>(null); const [search, setSearch] = useState('');
   const [pending, setPending] = useState(() => localStorage.getItem(requestKey(userId)) || '');
+  const [signOutError, setSignOutError] = useState('');
+  const open = (next: Path | null) => { setPath(next); window.scrollTo({ top: 0, behavior: 'instant' }); };
   // Mark the tour before the request: the app swaps this screen for the fund as soon as the new group loads.
   const beforeJoin = () => { localStorage.setItem(tourKey(userId), 'pending'); navigate('dashboard'); };
   const joinFailed = () => localStorage.removeItem(tourKey(userId));
   const requestSent = (name: string) => { localStorage.setItem(requestKey(userId), name); localStorage.setItem(tourKey(userId), 'pending'); setPending(name); };
-  const choices: { id: Path; icon: LucideIcon; title: string; text: string; tag: string }[] = [
-    { id: 'create', icon: Plus, title: t('Start a new community', 'নতুন কমিউনিটি শুরু করুন'), text: t('Set up a shared fund for your building, office or club. You’ll be its host.', 'আপনার ভবন, অফিস বা ক্লাবের জন্য যৌথ তহবিল খুলুন। আপনি হবেন হোস্ট।'), tag: t('About 1 minute', 'প্রায় ১ মিনিট') },
-    { id: 'join', icon: KeyRound, title: t('I have a code or link', 'আমার কাছে কোড বা লিংক আছে'), text: t('Your admin shared an invite? Paste it and you’re in straight away.', 'অ্যাডমিন আমন্ত্রণ পাঠিয়েছেন? পেস্ট করুন, সঙ্গে সঙ্গে যোগ দিন।'), tag: t('Instant', 'তাৎক্ষণিক') },
-    { id: 'browse', icon: Compass, title: t('Browse public communities', 'পাবলিক কমিউনিটি দেখুন'), text: t('Look for a group near you and ask its admin to let you in.', 'কাছের কোনো গ্রুপ খুঁজুন এবং অ্যাডমিনের কাছে যোগদানের আবেদন করুন।'), tag: t('Needs approval', 'অনুমোদন লাগবে') },
+  const steps = [
+    { title: t('Find your community', 'কমিউনিটি খুঁজুন'), note: t('You are here', 'আপনি এখানে আছেন') },
+    { title: t('Quick tour', 'ছোট্ট পরিচিতি'), note: t('About 1 minute', 'প্রায় ১ মিনিট') },
+    { title: t('Start together', 'একসাথে শুরু'), note: t('Invite your family', 'পরিবারকে আমন্ত্রণ জানান') },
   ];
-  const steps = [t('Find your community', 'কমিউনিটি খুঁজুন'), t('Quick tour', 'ছোট্ট পরিচিতি'), t('Start together', 'একসাথে শুরু')];
+  const perks = [t('You become the admin', 'আপনি অ্যাডমিন হবেন'), t('Get an invite code to share', 'শেয়ার করার আমন্ত্রণ কোড পাবেন'), t('Decide who can join', 'কে যোগ দেবে তা আপনি ঠিক করবেন')];
+  const trust: { icon: LucideIcon; title: string; text: string }[] = [
+    { icon: ShieldCheck, title: t('Google-verified access', 'Google যাচাইকৃত প্রবেশ'), text: t('Everyone signs in with Google, so you always know who is who.', 'সবাই Google দিয়ে সাইন ইন করেন, তাই কে কোন জন তা সবসময় জানা থাকে।') },
+    { icon: LockKeyhole, title: t('A private ledger', 'গোপন হিসাবের খাতা'), text: t('Contributions, expenses and files stay inside your community.', 'চাঁদা, খরচ ও ফাইল আপনার কমিউনিটির ভেতরেই থাকে।') },
+    { icon: UserCheck, title: t('Admins approve members', 'অ্যাডমিন সদস্য অনুমোদন করেন'), text: t('Join requests to public groups wait until an admin says yes.', 'পাবলিক গ্রুপে যোগদানের আবেদন অ্যাডমিন রাজি না হওয়া পর্যন্ত অপেক্ষায় থাকে।') },
+    { icon: ReceiptText, title: t('One shared record', 'সবার জন্য একই হিসাব'), text: t('Every taka in and out is logged, so the whole group can check it.', 'প্রতিটি টাকার জমা ও খরচ লেখা থাকে, তাই পুরো গ্রুপ মিলিয়ে দেখতে পারে।') },
+  ];
+  const questions = [
+    [t('What is a community?', 'কমিউনিটি কী?'), t('A group, such as a family, building, office or club, that pools money into one fund and keeps track of it together. Each community has its own members, balance and history.', 'পরিবার, ভবন, অফিস বা ক্লাবের মতো একটি দল, যারা এক তহবিলে টাকা জমায় এবং একসাথে হিসাব রাখে। প্রতিটি কমিউনিটির নিজস্ব সদস্য, ব্যালেন্স ও ইতিহাস থাকে।')],
+    [t('Who can see our numbers?', 'আমাদের হিসাব কে দেখতে পারে?'), t('Only members of your community.', 'শুধু আপনার কমিউনিটির সদস্যরা।')],
+    [t('How long does approval take?', 'অনুমোদন পেতে কত সময় লাগে?'), t('It depends on the admin. You’ll get a notification as soon as they respond.', 'এটি অ্যাডমিনের উপর নির্ভর করে। তিনি সাড়া দিলেই আপনি বিজ্ঞপ্তি পাবেন।')],
+    [t('I lost my invite. What now?', 'আমন্ত্রণ হারিয়ে ফেলেছি। এখন কী করব?'), t('Ask your admin to share the code or link again.', 'অ্যাডমিনকে কোড বা লিংকটি আবার পাঠাতে বলুন।')],
+  ];
+  const joinCard = <JoinCard initial={invite} onBefore={beforeJoin} onFail={joinFailed}/>;
   return <MotionConfig reducedMotion="user"><div className="onboard">
-    <header className="onboard-hero">
-      <span className="eyebrow">{t('WELCOME TO KOLLYAN FUND', 'কল্যাণ ফান্ডে স্বাগতম')}</span>
-      <h1>{t('Let’s find your community', 'চলুন আপনার কমিউনিটি খুঁজে নিই')}</h1>
-      <p className="muted">{t('Everything here happens inside a community: families pooling money and keeping track of it together. Start one, or join the one you were invited to.', 'এখানে সবকিছু একটি কমিউনিটির ভেতরে হয়: পরিবারগুলো মিলে টাকা জমায় এবং একসাথে হিসাব রাখে। নতুন একটি শুরু করুন, অথবা আমন্ত্রিত কমিউনিটিতে যোগ দিন।')}</p>
-      <ol className="onboard-steps" aria-label={t('Getting started progress', 'শুরু করার অগ্রগতি')}>
-        {steps.map((label, i) => <li key={label} className={i === 0 ? 'is-current' : ''} aria-current={i === 0 ? 'step' : undefined}><span>{i + 1}</span>{label}</li>)}
-      </ol>
-    </header>
-    {pending && <div className="onboard-pending" role="status">
-      <span className="onboard-pending-icon"><Hourglass size={18}/></span>
-      <p><strong>{t(`Request sent to ${pending}`, `${pending}-এ আবেদন পাঠানো হয়েছে`)}</strong>{t('We’ll notify you when an admin approves it. You can keep exploring meanwhile.', 'অ্যাডমিন অনুমোদন দিলে আপনাকে জানানো হবে। ততক্ষণ অন্যভাবেও চেষ্টা করতে পারেন।')}</p>
-      <button className="icon-button" aria-label={t('Dismiss', 'বন্ধ করুন')} onClick={() => { localStorage.removeItem(requestKey(userId)); setPending(''); }}><X size={17}/></button>
-    </div>}
     <AnimatePresence mode="wait" initial={false}>
-      {!path ? <motion.div key="choices" className="onboard-choices" role="group" aria-label={t('Ways to get started', 'শুরু করার উপায়')} {...panelMotion}>
-        {choices.map((choice, i) => <button key={choice.id} className={`onboard-choice onboard-choice-${i + 1}`} onClick={() => setPath(choice.id)}>
-          <span className="onboard-choice-icon"><choice.icon size={24}/></span>
-          <span className="onboard-choice-tag">{choice.tag}</span>
-          <strong>{choice.title}</strong>
-          <span className="onboard-choice-text">{choice.text}</span>
-          <span className="onboard-choice-go">{t('Choose', 'বেছে নিন')}<ArrowRight size={16}/></span>
-        </button>)}
+      {!path ? <motion.div key="landing" className="onboard-landing" {...panelMotion}>
+        <header className="onboard-hero">
+          <div className="onboard-hero-copy">
+            <span className="eyebrow">{t('WELCOME TO KOLLYAN FUND', 'কল্যাণ ফান্ডে স্বাগতম')}</span>
+            <h1>{t('Let’s find your community', 'চলুন আপনার কমিউনিটি খুঁজে নিই')}</h1>
+            <p>{t('Everything here happens inside a community: families pooling money and keeping track of it together. Start one, or join the one you were invited to.', 'এখানে সবকিছু একটি কমিউনিটির ভেতরে হয়: পরিবারগুলো মিলে টাকা জমায় এবং একসাথে হিসাব রাখে। নতুন একটি শুরু করুন, অথবা আমন্ত্রিত কমিউনিটিতে যোগ দিন।')}</p>
+            <ol className="onboard-steps" aria-label={t('Getting started progress', 'শুরু করার অগ্রগতি')}>
+              {steps.map((step, i) => <li key={step.title} className={i === 0 ? 'is-current' : ''} aria-current={i === 0 ? 'step' : undefined}><span className="onboard-step-number">{i + 1}</span><span><strong>{step.title}</strong><small>{step.note}</small></span></li>)}
+            </ol>
+            <div className="onboard-steps-compact">
+              <p><strong>{t('Step 1 of 3', '৩টির মধ্যে ১ম ধাপ')} · {steps[0].title}</strong><span>{t('Next', 'এরপর')}: {steps[1].title}</span></p>
+              <div aria-hidden="true"><i/><i/><i/></div>
+            </div>
+          </div>
+          <FundArt caption={t('Your family’s fund, together.', 'আপনার পরিবারের তহবিল, একসাথে।')}/>
+        </header>
+        {pending && <div className="onboard-pending" role="status">
+          <span className="onboard-pending-icon"><Hourglass size={18}/></span>
+          <p><strong>{t(`Request sent to ${pending}`, `${pending}-এ আবেদন পাঠানো হয়েছে`)}</strong>{t('We’ll notify you when an admin approves it. You can keep exploring meanwhile.', 'অ্যাডমিন অনুমোদন দিলে আপনাকে জানানো হবে। ততক্ষণ অন্যভাবেও চেষ্টা করতে পারেন।')}</p>
+          <button className="icon-button" aria-label={t('Dismiss', 'বন্ধ করুন')} onClick={() => { localStorage.removeItem(requestKey(userId)); setPending(''); }}><X size={17}/></button>
+        </div>}
+        <section className="onboard-begin" aria-labelledby="onboard-begin">
+          <div className="onboard-section-heading"><h2 id="onboard-begin">{t('How would you like to begin?', 'কীভাবে শুরু করতে চান?')}</h2><p>{t('Pick one. You can join or start more communities later.', 'একটি বেছে নিন। পরে আরও কমিউনিটিতে যোগ দিতে বা নতুন শুরু করতে পারবেন।')}</p></div>
+          <div className="onboard-choices">
+            {/* Someone who opened an invite link came to join, so that card goes first. */}
+            {invite && joinCard}
+            <ChoiceCard tone="create" featured={!invite} icon={Plus} tag={t('About 1 minute', 'প্রায় ১ মিনিট')} title={t('Start a new community', 'নতুন কমিউনিটি শুরু করুন')} text={t('Set up a shared fund for your building, office or club. You’ll be its host.', 'আপনার ভবন, অফিস বা ক্লাবের জন্য যৌথ তহবিল খুলুন। আপনি হবেন হোস্ট।')}>
+              <ul className="onboard-perks">{perks.map(perk => <li key={perk}><Check size={16} strokeWidth={2.6}/>{perk}</li>)}</ul>
+              <Button variant={invite ? 'secondary' : 'primary'} className="onboard-card-button" onClick={() => open('create')}>{t('Create community', 'কমিউনিটি তৈরি করুন')}<ArrowRight size={17}/></Button>
+            </ChoiceCard>
+            {!invite && joinCard}
+            <ChoiceCard tone="browse" icon={Compass} tag={t('Needs approval', 'অনুমোদন লাগবে')} title={t('Browse public communities', 'পাবলিক কমিউনিটি দেখুন')} text={t('Look for a group near you and ask its admin to let you in.', 'কাছের কোনো গ্রুপ খুঁজুন এবং অ্যাডমিনের কাছে যোগদানের আবেদন করুন।')}>
+              <form className="onboard-card-form onboard-card-search" onSubmit={e => { e.preventDefault(); open('browse'); }}>
+                <label htmlFor="onboard-search">{t('Search by name', 'নাম দিয়ে খুঁজুন')}</label>
+                <div className="onboard-card-row"><span className="onboard-search-field"><Search size={18}/><input id="onboard-search" type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder={t('e.g. Mirpur', 'যেমন: মিরপুর')}/></span><Button variant="secondary">{t('Browse', 'দেখুন')}<ArrowRight size={17}/></Button></div>
+                <small>{t('We’ll notify you when an admin accepts your request.', 'অ্যাডমিন আবেদন গ্রহণ করলে আপনাকে জানানো হবে।')}</small>
+              </form>
+            </ChoiceCard>
+          </div>
+        </section>
+        <section className="onboard-trust" aria-labelledby="onboard-trust">
+          <h2 id="onboard-trust">{t('Built for money you share with people you trust', 'বিশ্বস্ত মানুষদের সাথে মিলে টাকা জমানোর জন্য তৈরি')}</h2>
+          <ul>{trust.map(item => <li key={item.title}><item.icon size={28} strokeWidth={1.8}/><div><h3>{item.title}</h3><p>{item.text}</p></div></li>)}</ul>
+        </section>
+        <section className="onboard-faq" aria-labelledby="onboard-faq">
+          <h2 id="onboard-faq">{t('Questions before you start', 'শুরুর আগে কিছু প্রশ্ন')}</h2>
+          <div>{questions.map(([question, answer], i) => <details key={i} open={i === 0}><summary>{question}<ChevronDown size={18}/></summary><p>{answer}</p></details>)}</div>
+        </section>
       </motion.div> : <motion.section key={path} className="panel onboard-panel" {...panelMotion}>
-        <button className="onboard-back" onClick={() => setPath(null)}><ArrowLeft size={16}/>{t('Choose a different way', 'অন্যভাবে শুরু করুন')}</button>
-        {path === 'create' && <CreateFlow onBefore={beforeJoin} onFail={joinFailed}/>}
-        {path === 'join' && <JoinFlow initial={invite} onBefore={beforeJoin} onFail={joinFailed}/>}
-        {path === 'browse' && <BrowseFlow onSent={requestSent} onSwitch={setPath}/>}
+        <button className="onboard-back" onClick={() => open(null)}><ArrowLeft size={16}/>{t('Choose a different way', 'অন্যভাবে শুরু করুন')}</button>
+        {path === 'create' ? <CreateFlow onBefore={beforeJoin} onFail={joinFailed}/> : <BrowseFlow initial={search} onSent={requestSent} onCreate={() => open('create')}/>}
       </motion.section>}
     </AnimatePresence>
+    {signOutError && <ErrorMessage error={signOutError} onDismiss={() => setSignOutError('')}/>}
+    <footer className="onboard-footer">
+      <span>Kollyan Fund · {t('Together, for each other', 'একসাথে, একে অপরের জন্য')}</span>
+      <div><button lang={language === 'en' ? 'bn' : 'en'} onClick={() => setLanguage(language === 'en' ? 'bn' : 'en')}>{language === 'en' ? 'বাংলা' : 'English'}</button><button onClick={() => { signOut().catch((e: Error) => setSignOutError(e.message)); }}>{t('Sign out', 'সাইন আউট')}</button></div>
+    </footer>
   </div></MotionConfig>;
 }
 
-function FlowHeading({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children?: ReactNode }) {
-  return <div className="onboard-flow-heading"><span className="onboard-flow-icon"><Icon size={22}/></span><div><h2>{title}</h2><p className="muted">{text}</p></div>{children}</div>;
+/** The fund box with coins and notes, on the brand colour in both themes. Decoration only: hidden on phones. */
+function FundArt({ caption }: { caption: string }) {
+  return <div className="onboard-art" aria-hidden="true">
+    <svg viewBox="0 0 300 260" fill="none" stroke="#6e8530" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <g fill="#c6e064">
+        <path d="M95 120l55-24 55 24v100l-55 24-55-24z"/>
+        <circle cx="62" cy="70" r="26"/><circle cx="244" cy="96" r="24"/>
+        <rect x="160" y="22" width="76" height="42" rx="4" transform="rotate(14 198 43)"/>
+        <rect x="56" y="150" width="60" height="34" rx="4" transform="rotate(-18 86 167)"/>
+      </g>
+      <path d="M95 120l55 24 55-24M150 144v100"/><path d="M128 108l22-9 22 9-22 9z" fill="#b3cf54"/>
+      <rect x="112" y="170" width="30" height="16" rx="2"/>
+      <circle cx="62" cy="70" r="20" strokeDasharray="3 4"/><circle cx="244" cy="96" r="18" strokeDasharray="3 4"/>
+      <path d="M30 128c18-6 34 2 48 14M270 150c-14-2-28 6-38 20M150 40c-6 14-6 30 0 44"/>
+    </svg>
+    <span>{caption}</span>
+  </div>;
+}
+
+function ChoiceCard({ tone, featured, icon: Icon, tag, title, text, children }: { tone: 'create' | 'join' | 'browse'; featured?: boolean; icon: LucideIcon; tag: string; title: string; text: string; children: ReactNode }) {
+  return <article className={`onboard-card onboard-card-${tone} ${featured ? 'is-featured' : ''}`}>
+    <div className="onboard-card-top"><span className="onboard-card-icon"><Icon size={26}/></span><span className="onboard-card-tag">{tag}</span></div>
+    <div><h3>{title}</h3><p>{text}</p></div>
+    {children}
+  </article>;
+}
+
+function FlowHeading({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+  return <div className="onboard-flow-heading"><span className="onboard-flow-icon"><Icon size={22}/></span><div><h1>{title}</h1><p className="muted">{text}</p></div></div>;
 }
 
 function CreateFlow({ onBefore, onFail }: { onBefore: () => void; onFail: () => void }) {
@@ -155,57 +227,45 @@ function CreateFlow({ onBefore, onFail }: { onBefore: () => void; onFail: () => 
   </div></>;
 }
 
-function JoinFlow({ initial, onBefore, onFail }: { initial: string; onBefore: () => void; onFail: () => void }) {
+/** Join with a code or a pasted invite link. Only well-formed codes are sent to the server. */
+function JoinCard({ initial, onBefore, onFail }: { initial: string; onBefore: () => void; onFail: () => void }) {
   const { t, rpc } = useStore();
-  const [invite, setInvite] = useState(() => readInvite(initial));
+  const [invite, setInvite] = useState(() => readInvite(initial)); const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const canPaste = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
-  const update = (value: string) => { setInvite(readInvite(value)); setError(''); };
-  const paste = async () => { try { update(await navigator.clipboard.readText()); } catch { /* Permission denied: the field still accepts Ctrl+V. */ } input.current?.focus(); };
-  const complete = invite.valid;
-  const wrongShape = !complete && invite.length >= 8;
+  const update = (value: string) => { setInvite(readInvite(value)); setChecked(false); setError(''); };
+  const wrongShape = !invite.valid && (invite.length >= 8 || checked);
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); if (!complete) return;
+    e.preventDefault(); if (!invite.valid) { setChecked(true); return; }
     setBusy(true); setError(''); onBefore();
     try {
       await rpc('accept_invitation', { p_code: invite.code });
       const url = new URL(location.href); url.searchParams.delete('invite'); history.replaceState(null, '', url); sessionStorage.removeItem('kollyan-pending-invite');
     } catch (err) { onFail(); setError((err as Error).message); setBusy(false); }
   };
-  return <form className="onboard-join" onSubmit={submit}>
-    <FlowHeading icon={KeyRound} title={t('Join with an invite', 'আমন্ত্রণ দিয়ে যোগ দিন')} text={t('Type the code, or paste the whole invite link. We’ll pick out the code for you.', 'কোডটি লিখুন, অথবা পুরো আমন্ত্রণ লিংক পেস্ট করুন। কোডটি আমরা বের করে নেব।')}/>
-    <div className={`onboard-code ${complete ? 'is-complete' : wrongShape ? 'is-wrong' : ''}`}>
-      <input ref={input} className="invite-code-input" aria-label={t('Invite code or link', 'আমন্ত্রণ কোড বা লিংক')} placeholder="XXXX-XXXX" value={invite.code} onChange={e => update(e.target.value)} autoFocus autoComplete="off" autoCapitalize="characters" spellCheck={false}/>
-      {canPaste && <Button type="button" variant="secondary" onClick={paste}><ClipboardPaste size={16}/>{t('Paste', 'পেস্ট')}</Button>}
-    </div>
-    <div className="onboard-code-meter" aria-hidden="true">{Array.from({ length: 8 }, (_, i) => <span key={i} className={i < invite.length ? (wrongShape ? 'is-wrong' : 'is-on') : ''}/>)}</div>
-    <p className="onboard-code-status" aria-live="polite">
-      {invite.fromLink && <span className="soft-badge"><Link2 size={13}/>{t('Code taken from your link', 'লিংক থেকে কোড নেওয়া হয়েছে')}</span>}
-      {complete ? <span className="onboard-code-ok"><Check size={15}/>{t('Looks good. Press Join to get in.', 'ঠিক আছে। যোগ দিতে Join চাপুন।')}</span>
-        : wrongShape ? <span className="onboard-code-wrong">{/[01IO]/.test(invite.code) && invite.length === 8 ? t('Invite codes never use 0, 1, I or O. Check for look-alike characters.', 'আমন্ত্রণ কোডে কখনো 0, 1, I বা O থাকে না। একই রকম দেখতে অক্ষরগুলো মিলিয়ে নিন।') : t('Invite codes are 8 characters, like 7KQ2-MX4P. Check that you copied the whole code and nothing extra.', 'আমন্ত্রণ কোড ৮ অক্ষরের, যেমন 7KQ2-MX4P। পুরো কোডটি ঠিকঠাক কপি হয়েছে কিনা দেখুন।')}</span>
-        : <span className="muted">{t(`${invite.length} of 8 characters`, `৮টির মধ্যে ${invite.length}টি অক্ষর`)}</span>}
-    </p>
-    {error && <ErrorMessage error={error} onDismiss={() => setError('')}/>}
-    <div className="onboard-stage-actions"><Button disabled={busy || !complete}>{busy ? t('Joining…', 'যোগ দেওয়া হচ্ছে…') : t('Join community', 'কমিউনিটিতে যোগ দিন')}<ArrowRight size={16}/></Button></div>
-    <ol className="onboard-howto" aria-label={t('Where invite codes come from', 'আমন্ত্রণ কোড কোথা থেকে আসে')}>
-      <li><span>1</span>{t('Your admin opens Fund settings', 'অ্যাডমিন তহবিল সেটিংস খোলেন')}</li>
-      <li><span>2</span>{t('They share a code or link with you', 'তিনি আপনাকে কোড বা লিংক পাঠান')}</li>
-      <li><span>3</span>{t('You paste it here and you’re in', 'আপনি এখানে পেস্ট করলেই যোগ হয়ে যাবেন')}</li>
-    </ol>
-  </form>;
+  return <ChoiceCard tone="join" featured={!!initial} icon={KeyRound} tag={t('Instant', 'তাৎক্ষণিক')} title={t('I have a code or link', 'আমার কাছে কোড বা লিংক আছে')} text={t('Your admin shared an invite? Paste it and you’re in straight away.', 'অ্যাডমিন আমন্ত্রণ পাঠিয়েছেন? পেস্ট করুন, সঙ্গে সঙ্গে যোগ দিন।')}>
+    <form className={`onboard-card-form ${invite.valid ? 'is-complete' : wrongShape ? 'is-wrong' : ''}`} onSubmit={submit}>
+      <label htmlFor="onboard-code">{t('Invite code or link', 'আমন্ত্রণ কোড বা লিংক')}</label>
+      <div className="onboard-card-row"><input id="onboard-code" className="onboard-code-input" value={invite.code} onChange={e => update(e.target.value)} placeholder={t('Code or link', 'কোড বা লিংক')} aria-describedby="onboard-code-status" aria-invalid={wrongShape || undefined} autoComplete="off" autoCapitalize="characters" spellCheck={false}/>
+        {/* Arriving from an invite link, the button takes focus so phones scroll straight to it. */}
+        <Button variant={initial ? 'primary' : 'secondary'} autoFocus={!!initial} disabled={busy}>{busy ? t('Joining…', 'যোগ দেওয়া হচ্ছে…') : t('Join', 'যোগ দিন')}</Button></div>
+      <small id="onboard-code-status" aria-live="polite">{invite.valid ? (invite.fromLink ? t('Code taken from your link. Press Join to get in.', 'লিংক থেকে কোড নেওয়া হয়েছে। “যোগ দিন” চাপুন।') : t('Looks good. Press Join to get in.', 'ঠিক আছে। “যোগ দিন” চাপুন।'))
+        : wrongShape ? (/[01IO]/.test(invite.code) && invite.length === 8 ? t('Invite codes never use 0, 1, I or O. Check for look-alike characters.', 'আমন্ত্রণ কোডে কখনো 0, 1, I বা O থাকে না। একই রকম দেখতে অক্ষরগুলো মিলিয়ে নিন।') : t('Invite codes are 8 characters, like 7KQ2-MX4P. Check that you copied the whole code and nothing extra.', 'আমন্ত্রণ কোড ৮ অক্ষরের, যেমন 7KQ2-MX4P। পুরো কোডটি ঠিকঠাক কপি হয়েছে কিনা দেখুন।'))
+        : t('Opened an invite link? You’ll land here with it filled in.', 'আমন্ত্রণ লিংক খুলেছেন? কোডটি এখানে আপনা থেকেই বসে যাবে।')}</small>
+      {error && <ErrorMessage error={error} onDismiss={() => setError('')}/>}
+    </form>
+  </ChoiceCard>;
 }
 
-function BrowseFlow({ onSent, onSwitch }: { onSent: (name: string) => void; onSwitch: (path: Path) => void }) {
-  const { t, demo } = useStore();
-  const [search, setSearch] = useState(''); const [category, setCategory] = useState('all');
-  const [groups, setGroups] = useState<PublicGroup[]>([]); const [searching, setSearching] = useState(!demo);
+function BrowseFlow({ initial, onSent, onCreate }: { initial: string; onSent: (name: string) => void; onCreate: () => void }) {
+  const { t } = useStore();
+  const [search, setSearch] = useState(initial); const [category, setCategory] = useState('all');
+  const [groups, setGroups] = useState<PublicGroup[]>([]); const [searching, setSearching] = useState(true);
   const [error, setError] = useState(''); const [join, setJoin] = useState<PublicGroup | null>(null);
   useEffect(() => {
-    if (demo) return; let alive = true; setSearching(true);
+    let alive = true; setSearching(true);
     const timer = setTimeout(() => { fundRequest<PublicGroup[]>('rpc', { name: 'discover_groups', args: { p_search: search, p_category: category } }).then(data => { if (!alive) return; setSearching(false); setError(''); setGroups(data || []); }, (e: Error) => { if (!alive) return; setSearching(false); setError(e.message); }); }, 250);
     return () => { alive = false; clearTimeout(timer); };
-  }, [search, category, demo]);
+  }, [search, category]);
   return <div className="onboard-browse">
     <FlowHeading icon={Compass} title={t('Browse public communities', 'পাবলিক কমিউনিটি দেখুন')} text={t('Ask to join and the admin will connect you with your family.', 'যোগদানের আবেদন করুন, অ্যাডমিন আপনাকে আপনার পরিবারের সাথে যুক্ত করবেন।')}/>
     <div className="toolbar discovery-toolbar">
@@ -217,7 +277,7 @@ function BrowseFlow({ onSent, onSwitch }: { onSent: (name: string) => void; onSw
     {error && <ErrorMessage error={error}/>}
     <div className="discovery-results" aria-busy={searching}>
       {groups.length ? groups.map(g => { const Icon = categoryIcon[g.category] || Building2; return <div className="public-group" key={g.id}><span className="avatar"><Icon size={22}/></span><div className="grow"><h3>{g.name}</h3><span className="soft-badge">{t(g.category, categoryBn[g.category])}</span>{g.description && <p className="muted">{g.description}</p>}</div><Button variant="secondary" onClick={() => setJoin(g)}>{t('Ask to join', 'আবেদন করুন')}</Button></div>; })
-        : !searching && <Empty title={demo ? t('Public communities appear when connected', 'সংযোগের পর পাবলিক কমিউনিটি দেখা যাবে') : t('No communities match', 'কোনো কমিউনিটি মেলেনি')} text={t('Try another search, or start your own community instead.', 'অন্যভাবে খুঁজুন, অথবা নিজেই একটি কমিউনিটি শুরু করুন।')} action={<Button variant="secondary" onClick={() => onSwitch('create')}><Plus size={16}/>{t('Start a community', 'কমিউনিটি শুরু করুন')}</Button>}/>}
+        : !searching && <Empty title={t('No communities match', 'কোনো কমিউনিটি মেলেনি')} text={t('Try another search, or start your own community instead.', 'অন্যভাবে খুঁজুন, অথবা নিজেই একটি কমিউনিটি শুরু করুন।')} action={<Button variant="secondary" onClick={onCreate}><Plus size={16}/>{t('Start a community', 'কমিউনিটি শুরু করুন')}</Button>}/>}
     </div>
     {join && <JoinGroup group={join} onClose={() => setJoin(null)} onSent={() => onSent(join.name)}/>}
   </div>;

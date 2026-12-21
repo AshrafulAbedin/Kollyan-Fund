@@ -1,4 +1,4 @@
-// Local visual verification against an isolated Edge debugging profile.
+// Local visual verification against an isolated Edge debugging profile. Sign in there first: it photographs your own fund.
 import { writeFile, mkdir } from 'node:fs/promises';
 const tabs = await fetch('http://127.0.0.1:9225/json').then(r => r.json());
 const target = tabs.find(t => t.type === 'page' && t.url.startsWith('http://127.0.0.1:5173'));
@@ -17,7 +17,7 @@ const evaluate = expression => send('Runtime.evaluate', { expression, returnByVa
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
-await evaluate("sessionStorage.setItem('kollyan-demo','true'); localStorage.setItem('kollyan-theme','light'); location.reload()");
+await evaluate("localStorage.setItem('kollyan-theme','light'); location.reload()");
 await pause(1800);
 await mkdir('artifacts', { recursive: true });
 async function snapshot(name) {

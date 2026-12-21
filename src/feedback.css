@@ -29,8 +29,3 @@
 .error-state-page .error-state-copy p { font-size: 14px; max-width: 400px; }
 .error-state-page .error-state-actions { justify-content: center; margin-top: 12px; }
 .error-state-page .error-state-retry { padding: 9px 16px; font-size: 13.5px; }
-
-/* Invite code with an impossible shape. */
-.onboard-code.is-wrong .invite-code-input { border-color: var(--danger); box-shadow: 4px 4px 0 var(--danger); }
-.onboard-code-meter span.is-wrong { background: var(--neo-coral); }
-.onboard-code-wrong { font-weight: 600; color: var(--danger); }

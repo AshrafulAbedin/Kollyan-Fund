@@ -12,10 +12,8 @@ const KNOWN: Record<string, Text> = {
     OVERDUE_FIRST: ['Clear earlier unpaid months before recording this payment.', 'এই অর্থ জমা দেওয়ার আগে আগের বকেয়া মাসগুলো পরিশোধ করুন।'],
     BEFORE_START: ['This month is before the family’s contribution start.', 'এই মাস পরিবারের চাঁদা শুরুর আগের।'],
     ADMIN_ONLY: ['Only a group admin can make this change.', 'শুধু গ্রুপ অ্যাডমিন এই পরিবর্তন করতে পারবেন।'],
-    LIVE_ONLY: ['Connect a project to use this multi-user feature. Demo changes stay on this device.', 'একাধিক ব্যবহারকারীর জন্য প্রকল্প সংযুক্ত করুন। ডেমোর পরিবর্তন এই ডিভাইসে থাকে।'],
     FILE_TYPE: ['Choose a PDF, PNG, JPG, DOC or DOCX file. Gallery accepts PNG and JPG only.', 'PDF, PNG, JPG, DOC বা DOCX ফাইল বেছে নিন। গ্যালারিতে শুধু PNG ও JPG।'],
     FILE_SIZE: ['Choose a non-empty file smaller than 10 MB.', '১০ মেগাবাইটের কম একটি ফাইল বেছে নিন।'],
-    DEMO_FILE_SIZE: ['Demo uploads are limited to 2 MB per file.', 'ডেমোতে প্রতি ফাইলের সীমা ২ মেগাবাইট।'],
     AUTH_REQUIRED: ['Your sign-in has ended. Sign in with Google again to continue.', 'আপনার সাইন ইনের মেয়াদ শেষ হয়েছে। চালিয়ে যেতে আবার Google দিয়ে সাইন ইন করুন।'],
     AUTH_EMAIL_UNVERIFIED: ['That Google account has no verified email address. Use another Google account.', 'এই Google অ্যাকাউন্টে যাচাই করা ইমেইল নেই। অন্য Google অ্যাকাউন্ট ব্যবহার করুন।'],
     AUTH_NOT_CONFIGURED: ['Google sign-in isn’t set up on this server yet. The site owner needs to add the Google client ID and secret.', 'এই সার্ভারে Google সাইন ইন এখনো সেটআপ হয়নি। সাইটের মালিককে Google ক্লায়েন্ট আইডি ও সিক্রেট যোগ করতে হবে।'],
@@ -60,12 +58,11 @@ const KNOWN: Record<string, Text> = {
 const KIND_OF: Partial<Record<string, Kind>> = {
   INVITE_INVALID: 'invite', ALREADY_MEMBER: 'invite',
   ADMIN_ONLY: 'permission', LAST_ADMIN: 'permission', HOST_ONLY: 'permission', HOST_PROTECTED: 'permission', SELF_REMOVAL_BLOCKED: 'permission', FEED_PERMISSION_REQUIRED: 'permission',
-  NOT_CONNECTED: 'setup', LIVE_ONLY: 'setup', AUTH_REQUIRED: 'session', AUTH_EMAIL_UNVERIFIED: 'session', AUTH_DISABLED: 'permission', AUTH_NOT_CONFIGURED: 'setup',
+  NOT_CONNECTED: 'setup', AUTH_REQUIRED: 'session', AUTH_EMAIL_UNVERIFIED: 'session', AUTH_DISABLED: 'permission', AUTH_NOT_CONFIGURED: 'setup',
   NEARBY_UNAVAILABLE: 'offline', NEARBY_BUSY: 'offline',
 };
 const TITLE_OF: Partial<Record<string, Text>> = {
   ALREADY_MEMBER: ['You’re already a member', 'আপনি ইতিমধ্যে সদস্য'],
-  LIVE_ONLY: ['Available once connected', 'সংযোগের পর পাওয়া যাবে'],
   NEARBY_BUSY: ['The map service is busy', 'মানচিত্রের সেবা ব্যস্ত'],
 };
 /** Messages that arrive as plain text (browser, auth or network), sorted into the same kinds. */

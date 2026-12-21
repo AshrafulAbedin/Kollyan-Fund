@@ -47,13 +47,7 @@ Open http://127.0.0.1:5173. Press `Ctrl+C` in each terminal to stop.
 
 > **Local changes can be real changes.** The app on your computer uses the database in `.dev.vars`. If that is the live one, a group or payment you add locally appears on the live site too. Uploaded files are the exception: locally, they stay on your computer.
 
-To try things safely, choose **Explore the demo** on the sign-in page. Demo changes stay in your browser. To run only the demo, without the API, database or Google:
-
-```powershell
-$env:VITE_DEMO_ONLY = 'true'; npm run dev
-```
-
-Close that terminal afterwards to go back to the real app.
+To try things safely, point `DATABASE_URL` in `.dev.vars` at a separate Neon branch or project instead of the live database.
 
 ## Make a change
 
@@ -91,9 +85,10 @@ git merge my-change              # and bring the change in
 | To change | Look in |
 |---|---|
 | A screen | `src/pages/` |
+| The sample data tests run on | `src/test/fakeFund.ts` |
 | Forms, dialogs, the welcome steps or the guided tour | `src/components/` |
 | Money, date, payment or report rules | `src/lib/domain.ts`, and the matching rule in the database |
-| Loading, saving or demo mode | `src/lib/store.tsx` |
+| Loading and saving | `src/lib/store.tsx` |
 | Error messages | `src/components/ErrorState.tsx` |
 | Colours and styles | `src/neobrutal.css` |
 | API routes | `worker/index.ts` |

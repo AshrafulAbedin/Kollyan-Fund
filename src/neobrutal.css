@@ -45,7 +45,7 @@ h3, strong { font-weight: 650; }
 .nav-divider { height: 1px; background: var(--line); }
 .topbar { border-bottom: 1px solid var(--line); background: var(--surface); }
 .topbar-group-name { font-weight: 650; font-size: 13px; }
-.private-label, .soft-badge, .date-chip, .demo-pill, .social-pill, .feed-source-badge, .feed-count-pill, .candidate-badge-col { border: 1px solid var(--line); border-radius: 5px; font-weight: 650; }
+.private-label, .soft-badge, .date-chip, .social-pill, .feed-source-badge, .feed-count-pill, .candidate-badge-col { border: 1px solid var(--line); border-radius: 5px; font-weight: 650; }
 .private-label { background: var(--neo-teal); color: var(--neo-ink); }
 .topbar-avatar.profile-trigger { width: 40px; height: 40px; border: 2px solid var(--border); border-radius: 0; background: var(--neo-lilac); color: var(--neo-ink); box-shadow: 3px 3px 0 var(--border); }
 .profile-trigger:hover, .profile-trigger[data-state=open] { box-shadow: 1px 1px 0 var(--border); }
@@ -139,8 +139,7 @@ input:focus, select:focus, textarea:focus { outline: 3px solid var(--primary); o
 .profile-menu-item { border: 2px solid transparent; border-radius: 0; }
 .profile-menu-item[data-highlighted] { border-color: var(--border); background: var(--primary-soft); }
 .profile-menu-separator { height: 2px; }
-.notice, .error-message, .success-message, .demo-banner, .account-demo-note, .social-permission-box { border: 2px solid var(--border); border-radius: 0; }
-.demo-banner { border-left: 0; border-right: 0; border-top: 0; background: var(--warm); color: var(--warm-text); }
+.notice, .error-message, .success-message, .social-permission-box { border: 2px solid var(--border); border-radius: 0; }
 .save-toast { border: 3px solid var(--border); border-radius: 0; background: var(--neo-teal); color: var(--neo-ink); box-shadow: 5px 5px 0 var(--border); font-weight: 750; }
 .notification-unread { background: var(--primary-soft); border-left: 4px solid var(--primary); }
 .prayer-active { border-color: var(--border); background: var(--primary-soft); }
@@ -278,6 +277,11 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
 
 /* Auth left-panel Taka community contribution outline (low-opacity tonal lime, static) */
 .auth-aside { position: relative; overflow: hidden; }
+.auth-aside .brand { gap: 16px; font-size: clamp(32px, 2.9vw, 42px); letter-spacing: -1.8px; line-height: 1; }
+.auth-aside .brand-mark { width: 58px; height: 58px; font-size: 40px; flex-shrink: 0; }
+.google-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; font-size: 15px; }
+/* Google asks for its logo to keep its own colours on a white background. */
+.google-logo { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; margin: -6px 0; background: #fff; border: 1.5px solid var(--neo-ink); border-radius: 4px; }
 .auth-hero-art {
   width: 100%;
   max-width: 460px;
@@ -424,14 +428,14 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 559px) {
   .auth-page { display: flex; flex-direction: column; }
   .auth-aside { display: flex; justify-content: flex-start; padding: 20px 24px 62px; border-right: 0; border-bottom: 3px solid var(--border); }
-  .auth-aside .brand { position: static; }
+  .auth-aside .brand { position: static; gap: 12px; font-size: clamp(23px, 7vw, 32px); letter-spacing: -1.2px; }
+  .auth-aside .brand-mark { width: 46px; height: 46px; font-size: 32px; }
   .auth-aside h1 { max-width: 430px; font-size: clamp(23px, 7vw, 32px); line-height: 1.25; text-wrap: balance; }
   .auth-aside p { max-width: 430px; margin-top: 8px; }
   .auth-aside .auth-trust-line { display: none; }
   .auth-hero-art { width: min(68vw, 320px); margin: 6px auto 10px; opacity: .55; }
   .auth-main { position: relative; z-index: 1; flex: 1; min-height: 0; align-items: flex-start; padding: 0 22px 36px; background: var(--background); }
   .auth-form { max-width: 430px; margin-top: -38px; gap: 18px; box-shadow: 6px 6px 0 var(--border); }
-  .auth-form > .text-button { margin-bottom: 0; }
   .auth-form h2 { margin-bottom: 8px; font-size: clamp(21px, 6.6vw, 28px); }
   .auth-form p { font-size: 13px; }
   .auth-form > .button { min-height: 48px; font-size: 15px; }
@@ -447,20 +451,23 @@ tbody tr:nth-child(3n) .family-monogram { background: var(--neo-coral); }
 }
 /* Narrowest phones: a smaller name keeps clear of the language button. */
 @media (max-width: 359px) {
-  .auth-aside .brand { gap: 8px; font-size: 18px; }
-  .auth-aside .brand-mark { width: 36px; height: 36px; }
+  .auth-aside { padding-inline: 16px; }
+  .auth-aside .brand { gap: 7px; font-size: 20px; letter-spacing: -.9px; }
+  .auth-aside .brand-mark { width: 34px; height: 34px; font-size: 25px; }
+  .auth-utilities { right: 8px; gap: 0; }
+  .google-button { gap: 8px; padding-inline: 8px; }
 }
 /* Phones held sideways: both halves side by side, small enough to fit without scrolling. */
 @media (max-height: 500px) and (min-width: 560px) {
   .auth-page { display: grid; grid-template-columns: 1fr 1.3fr; }
   .auth-aside { display: flex; padding: 18px 24px; }
-  .auth-aside .brand { position: static; }
+  .auth-aside .brand { position: static; gap: 10px; font-size: 24px; letter-spacing: -1px; }
+  .auth-aside .brand-mark { width: 38px; height: 38px; font-size: 27px; }
   .auth-aside h1 { font-size: 21px; line-height: 1.25; }
   .auth-aside p, .auth-aside .auth-trust-line { display: none; }
   .auth-hero-art { width: min(100%, 220px); margin: 4px 0 8px; opacity: .55; }
   .auth-main { min-height: 100dvh; padding: 54px 24px 18px; }
   .auth-form { gap: 10px; padding: 14px 20px; box-shadow: 6px 6px 0 var(--border); }
-  .auth-form > .text-button { margin-bottom: 0; }
   .auth-form h2 { margin-bottom: 4px; font-size: 22px; }
   .auth-utilities { top: 8px; }
 }

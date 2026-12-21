@@ -3,16 +3,16 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreProvider, useStore } from './lib/store';
-import { createDemo, DEMO_USER } from './lib/demo';
+import { sampleFund, TEST_GROUP, TEST_USER } from './test/fakeFund';
 import { fetchMembers } from './lib/api';
 import { Settings } from './pages/Groups';
 
-const data = createDemo();
-data.memberships.push({ id: 'm2', group_id: 'demo-group', user_id: 'user-two', family_id: null, role: 'member' }, { id: 'm3', group_id: 'demo-group', user_id: 'user-three', family_id: null, role: 'member' });
-data.requests = [{ id: 'r1', group_id: 'demo-group', user_id: 'user-four', family_id: 'family-1', display_name: 'Typed name', status: 'pending', created_at: '2026-12-01' }];
+const data = sampleFund();
+data.memberships.push({ id: 'm2', group_id: TEST_GROUP, user_id: 'user-two', family_id: null, role: 'member' }, { id: 'm3', group_id: TEST_GROUP, user_id: 'user-three', family_id: null, role: 'member' });
+data.requests = [{ id: 'r1', group_id: TEST_GROUP, user_id: 'user-four', family_id: 'family-1', display_name: 'Typed name', status: 'pending', created_at: '2026-12-01' }];
 vi.mock('./lib/api', async original => ({
-  ...await original<typeof import('./lib/api')>(), live: true,
-  initializeAuth: async () => ({ id: DEMO_USER, email: 'host@example.com' }),
+  ...await original<typeof import('./lib/api')>(),
+  initializeAuth: async () => ({ id: TEST_USER, email: 'host@example.com' }),
   fundRequest: async (_: string, { table, field, value }: { table: string; field?: string; value?: string }) =>
     (data[(table === 'join_requests' ? 'requests' : table) as keyof typeof data] as unknown as Record<string, string>[]).filter(row => !field || row[field] === value),
   fetchMembers: vi.fn(),
@@ -25,7 +25,7 @@ afterEach(cleanup);
 
 it('shows who each member is, and names the person before removing them or making them host', async () => {
   vi.mocked(fetchMembers).mockResolvedValue([
-    { id: DEMO_USER, name: 'Host Person', email: 'host@example.com' }, { id: 'user-two', name: 'Second Person', email: 'second@example.com' },
+    { id: TEST_USER, name: 'Host Person', email: 'host@example.com' }, { id: 'user-two', name: 'Second Person', email: 'second@example.com' },
     { id: 'user-three', name: '', email: 'third@example.com' }, { id: 'user-four', name: 'Asking', email: 'asking@example.com' },
   ]);
   show();

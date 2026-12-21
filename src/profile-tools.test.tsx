@@ -3,9 +3,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StoreProvider } from './lib/store';
+import { resetFund } from './test/fakeFund';
 import App from './App';
 
-vi.mock('./lib/api', async original => ({ ...await original<typeof import('./lib/api')>(), live: false }));
+vi.mock('./lib/api', async original => ({ ...await original<typeof import('./lib/api')>(), ...(await import('./test/fakeFund')).fakeApi }));
 const locate = vi.fn();
 const request = vi.fn();
 const permission = { state: 'prompt', onchange: null as (() => void) | null };
@@ -18,7 +19,7 @@ async function openProfileItem(name: RegExp) {
   fireEvent.click(await screen.findByRole('menuitem', { name }));
 }
 beforeEach(() => {
-  localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('kollyan-demo', 'true'); locate.mockReset(); request.mockReset();
+  localStorage.clear(); sessionStorage.clear(); resetFund(); locate.mockReset(); request.mockReset();
   permission.state = 'prompt'; permission.onchange = null;
   Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: locate } });
@@ -31,14 +32,14 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('focused navigation and explicit permissions', () => {
   it('offers Google-only login with no password form', async () => {
-    mount(); await screen.findByRole('heading', { name: 'Shamsul Haq Mollah Bari' });
-    fireEvent.click(screen.getByRole('button', { name: /Connect & sign in/ }));
+    resetFund(undefined, { signedIn: false }); mount();
     expect(await screen.findByRole('button', { name: 'Continue with Google' })).toBeTruthy();
+    expect(screen.queryByText(/demo/i)).toBeNull();
     expect(screen.queryByLabelText(/password/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /Create account|Forgot password/i })).toBeNull();
   });
   it('switches themes from the header and remembers the choice', async () => {
-    mount(); await screen.findByRole('heading', { name: 'Shamsul Haq Mollah Bari' });
+    mount(); await screen.findByRole('heading', { level: 1, name: 'Shamsul Haq Mollah Bari' });
     fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(localStorage.getItem('kollyan-theme')).toBe('dark');
@@ -48,7 +49,7 @@ describe('focused navigation and explicit permissions', () => {
     expect(screen.queryByRole('button', { name: 'Record expense' })).toBeNull();
   });
   it('shows one profile entry point, fewer workspace sections, and grouped files/photos', async () => {
-    mount(); await screen.findByRole('heading', { name: 'Shamsul Haq Mollah Bari' });
+    mount(); await screen.findByRole('heading', { level: 1, name: 'Shamsul Haq Mollah Bari' });
     expect(screen.getAllByRole('button', { name: 'Open profile menu' })).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Discover groups' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Contributions' })).toBeNull();
@@ -62,7 +63,7 @@ describe('focused navigation and explicit permissions', () => {
     expect(locate).not.toHaveBeenCalled(); expect(request).not.toHaveBeenCalled();
   });
   it('asks only on click, handles denial, then separately consents to nearby search and clears results', async () => {
-    mount(); await screen.findByRole('heading', { name: 'Shamsul Haq Mollah Bari' });
+    mount(); await screen.findByRole('heading', { level: 1, name: 'Shamsul Haq Mollah Bari' });
     await openProfileItem(/^Tools & Emergency/);
     expect(await screen.findByRole('heading', { name: 'Tools & Emergency' })).toBeTruthy();
     expect(locate).not.toHaveBeenCalled(); expect(request).not.toHaveBeenCalled();
@@ -87,7 +88,7 @@ describe('focused navigation and explicit permissions', () => {
   it('ignores a late geolocation callback after the tools page is closed', async () => {
     let complete: ((position: unknown) => void) | undefined;
     locate.mockImplementation(success => { complete = success; });
-    mount(); await screen.findByRole('heading', { name: 'Shamsul Haq Mollah Bari' });
+    mount(); await screen.findByRole('heading', { level: 1, name: 'Shamsul Haq Mollah Bari' });
     await openProfileItem(/^Tools & Emergency/);
     fireEvent.click(screen.getByRole('button', { name: 'Use my location' }));
     await openProfileItem(/^Settings/);

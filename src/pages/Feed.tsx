@@ -56,11 +56,9 @@ const sourceBadges: Record<FeedSource, [string, string]> = {
 };
 
 export function Feed() {
-  const { t, language, group, data, user, userId, demo, isAdmin } = useStore();
+  const { t, language, group, data, user, userId, isAdmin } = useStore();
   const activeGroupId = group?.id || 'demo-group';
-  const defaultName = demo
-    ? 'Abdul Karim'
-    : user?.email?.split('@')[0]?.replace(/[._-]/g, ' ') || t('Group member', 'গ্রুপ সদস্য');
+  const defaultName = user?.email?.split('@')[0]?.replace(/[._-]/g, ' ') || t('Group member', 'গ্রুপ সদস্য');
   const myMembership = data.memberships.find(m => m.group_id === activeGroupId && m.user_id === userId);
   const myFamily = data.families.find(f => f.id === myMembership?.family_id)?.name || t('Member family', 'সদস্য পরিবার');
 
@@ -674,7 +672,7 @@ function CreateFeedPostModal({
   onCreated: (post: FeedPost) => void;
   onClose: () => void;
 }) {
-  const { t, demo } = useStore();
+  const { t } = useStore();
   const [caption, setCaption] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [hasPerson, setHasPerson] = useState(true);
@@ -691,7 +689,6 @@ function CreateFeedPostModal({
     }
     try {
       validateFeedImageFile(file);
-      if (demo && file.size > 2 * 1024 * 1024) throw new Error('DEMO_FILE_SIZE');
       const reader = new FileReader();
       reader.onload = async () => {
         const dataUrl = String(reader.result);
@@ -755,7 +752,7 @@ function CreateFeedPostModal({
       <form className="form-stack" onSubmit={submit}>
         <Field
           label={t('Select photo (PNG or JPG required)', 'ছবি নির্বাচন করুন (PNG বা JPG আবশ্যক)')}
-          hint={t('Text-only posts are disabled. Up to 2 MB in Demo mode.', 'শুধু লেখার পোস্ট করা যাবে না। ডেমো মোডে সর্বোচ্চ ২ মেগাবাইট।')}
+          hint={t('Text-only posts are disabled.', 'শুধু লেখার পোস্ট করা যাবে না।')}
         >
           <input
             type="file"
